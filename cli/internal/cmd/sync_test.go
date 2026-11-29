@@ -99,7 +99,7 @@ func TestSyncNotARepo(t *testing.T) {
 	dir := newFixture(t)
 	r := g.sync(dir)
 	wantFail(t, r, ExitUsage, "is not a git repository")
-	for _, s := range []string{"git -C " + dir + " init", "remote add origin", "PRIVATE"} {
+	for _, s := range []string{"git -C " + shellQuote(dir) + " init", "remote add origin", "PRIVATE"} {
 		if !strings.Contains(r.stderr, s) {
 			t.Errorf("stderr lacks %q:\n%s", s, r.stderr)
 		}
@@ -323,9 +323,9 @@ func TestSyncConflictStopsCleanly(t *testing.T) {
 		t.Errorf("%q", r.stdout)
 	}
 	for _, s := range []string{
-		"git -C " + dir + " status",
-		"git -C " + dir + " rebase --continue",
-		"git -C " + dir + " rebase --abort",
+		"git -C " + shellQuote(dir) + " status",
+		"git -C " + shellQuote(dir) + " rebase --continue",
+		"git -C " + shellQuote(dir) + " rebase --abort",
 		"Nothing was pushed",
 		"git said:",
 	} {
@@ -345,7 +345,7 @@ func TestSyncConflictStopsCleanly(t *testing.T) {
 	before := g.git(dir, "rev-parse", "HEAD")
 	r = g.sync(dir)
 	wantFail(t, r, ExitFailure, "in the middle of a rebase or merge")
-	if !strings.Contains(r.stderr, "git -C "+dir+" rebase --abort") {
+	if !strings.Contains(r.stderr, "git -C "+shellQuote(dir)+" rebase --abort") {
 		t.Errorf("%q", r.stderr)
 	}
 	if g.git(dir, "rev-parse", "HEAD") != before {
@@ -461,7 +461,7 @@ func TestSyncRefusesUnsafeRepositoryConfig(t *testing.T) {
 	dir := g.repoFixture()
 	inc := filepath.Join(dir, "included.cfg")
 	must(t, os.WriteFile(inc, []byte("[credential]\n\thelper = !touch "+marker+"\n"), 0o600))
-	g.git(dir, "config", "include.path", inc)
+	g.git(dir, "config", "include.path", filepath.ToSlash(inc))
 	wantFail(t, g.sync(dir), ExitUsage, "credential.helper")
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("a refused program ran")

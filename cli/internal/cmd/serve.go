@@ -29,7 +29,7 @@ func (a *app) newServe() *cobra.Command {
 			return a.wrap(a.runServe(c.Context(), port, readOnly, noOpen))
 		},
 	}
-	c.Flags().StringVar(&port, "port", "0", a.t("flag.port"))
+	c.Flags().StringVar(&port, "port", "", a.t("flag.port")) // empty means a random free port; the help text states it
 	c.Flags().BoolVar(&readOnly, "read-only", false, a.t("flag.read_only"))
 	c.Flags().BoolVar(&noOpen, "no-open", false, a.t("flag.no_open"))
 	return c
@@ -39,7 +39,11 @@ func (a *app) newServe() *cobra.Command {
 // The address (with the one-time token) goes to stdout; every other message
 // goes to stderr.
 func (a *app) runServe(ctx context.Context, portArg string, readOnly, noOpen bool) error {
-	port, err := strconv.Atoi(portArg)
+	port := 0 // empty: let the system pick a free port
+	var err error
+	if portArg != "" {
+		port, err = strconv.Atoi(portArg)
+	}
 	if err != nil || port < 0 || port > 65535 {
 		return a.usagef("err.bad_port", output.Line(portArg))
 	}

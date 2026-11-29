@@ -74,7 +74,7 @@ func init() {
 		"cmd.mcp.long":  "Ejecuta un servidor Model Context Protocol en la entrada y salida estándar, para que un asistente de IA como Claude Code o Claude Desktop pueda leer el cuaderno. El cuaderno (--notebook, BEARINGS_NOTEBOOK o ~/bearings) queda fijo al iniciar el servidor. Es de solo lectura salvo que pases --allow-write, que agrega herramientas para añadir entradas de bitácora y temas, cambiar el estado de un tema y agregar texto a las notas de un tema; no se puede borrar nada. No abre ningún puerto de red. Los registros van a stderr y nunca contienen el contenido de las notas. Consulta docs/mcp.es.md.",
 
 		"cmd.serve.short": "Abre el cuaderno en tu navegador (interfaz web local)",
-		"cmd.serve.long":  "Inicia un servidor web local y abre la interfaz web del cuaderno en tu navegador. Escucha solo en 127.0.0.1 (nunca en la red), en un puerto al azar salvo que pases --port. La dirección lleva un secreto aleatorio válido solo durante esta ejecución; el navegador lo cambia por una cookie de sesión, de modo que otros programas y páginas web no pueden leer ni cambiar el cuaderno. Se detiene con Ctrl+C. Con --read-only no se puede cambiar nada desde el navegador. No se envía nada por internet.",
+		"cmd.serve.long":  "Inicia un servidor web local y abre la interfaz web del cuaderno en tu navegador. Escucha solo en 127.0.0.1 (nunca en la red), en un puerto al azar salvo que pases --port. La dirección lleva un secreto aleatorio, válido solo durante esta ejecución; el navegador lo cambia por una cookie de sesión, de modo que otros programas y páginas web no puedan leer ni cambiar el cuaderno. Se detiene con Ctrl+C. Con --read-only no se puede cambiar nada desde el navegador. No se envía nada por internet.",
 
 		// Flags.
 		"flag.notebook":      "directorio del cuaderno (por defecto: $BEARINGS_NOTEBOOK; si no, ~/bearings)",
@@ -242,7 +242,7 @@ func init() {
 		"err.serve_listen":         "no se puede escuchar en 127.0.0.1: %s",
 		"serve.listening":          "Sirviendo el cuaderno solo en 127.0.0.1. Mantén privada esta dirección: da acceso al cuaderno mientras este comando se ejecuta. Pulsa Ctrl+C para detenerlo.",
 		"serve.read_only":          "Modo de solo lectura: los cambios desde el navegador están desactivados.",
-		"serve.open_failed":        "No se pudo abrir el navegador; abre tú mismo la dirección de arriba.",
+		"serve.open_failed":        "No se pudo abrir el navegador; ábrela tú mismo con la dirección de arriba.",
 		"serve.stopped":            "Servidor detenido.",
 		"err.no_home":              "no se encuentra tu directorio personal; usa --notebook o BEARINGS_NOTEBOOK",
 		"err.no_notebook":          "no se encontró un cuaderno en %s (elige uno con --notebook o BEARINGS_NOTEBOOK)",

@@ -200,7 +200,8 @@ main:focus {
 main {
   max-width: 860px;
   margin: 0 auto;
-  padding: 0.75rem 16px calc(var(--nav-h) + 110px);
+  /* Room below the last control for the tab bar and the floating button (52px + 16px gap + 24px). */
+  padding: 0.75rem 16px calc(var(--nav-h) + 112px + env(safe-area-inset-bottom));
 }
 
 .page > * + * {
@@ -209,14 +210,6 @@ main {
 
 .page > h1 {
   margin-bottom: 0;
-}
-
-.h1-sub {
-  display: block;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--ink-soft);
-  margin-top: 0.15rem;
 }
 
 .crumbs {
@@ -887,7 +880,7 @@ fieldset:disabled .seg-radio-item span {
   position: fixed;
   z-index: 40;
   left: 50%;
-  bottom: calc(var(--nav-h) + 84px);
+  bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   max-width: min(92vw, 420px);
   background: var(--ink);

@@ -25,7 +25,7 @@ function CountsText({ counts }: { counts: Counts }) {
 
 export function HomePage() {
   const { t, tn } = useI18n();
-  const { readOnly, info } = useApp();
+  const { readOnly } = useApp();
   usePageTitle(t('home.title'));
   const progress = useResource((s) => api.progress(s), []);
   const recent = useResource((s) => api.journal({ limit: 3 }, s), []);
@@ -34,10 +34,7 @@ export function HomePage() {
 
   return (
     <div className="page">
-      <h1>
-        {t('home.greeting')}
-        {info.name ? <span className="h1-sub">{info.name}</span> : null}
-      </h1>
+      <h1>{t('home.greeting')}</h1>
 
       {!readOnly ? <QuickEntry /> : null}
 

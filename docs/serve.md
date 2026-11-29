@@ -261,7 +261,8 @@ git add internal/server/webdist
 
 Output is reproducible: file names carry a content hash and the copy does
 not change timestamps or contents, so the same sources give the same tree.
-The CI check runs `go generate` and then `git diff --exit-code`, so a committed
+The CI job `webdist` (`.github/workflows/web.yml`) runs `go generate` and fails if
+`git status --porcelain -- internal/server/webdist` is not empty, so a committed
 `webdist` that does not match `web/` fails the build. Only people who change
 `web/` need Node.js.
 

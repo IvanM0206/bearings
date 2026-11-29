@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func symlinkOrSkip(t *testing.T, target, link string) {
@@ -349,6 +350,7 @@ func TestJournalLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("creates 200 001 files")
 	}
+	start := time.Now()
 	h := newHarness(t)
 	dir := h.path("journal/2026/11")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -387,15 +389,18 @@ func TestJournalLimit(t *testing.T) {
 	if err := <-errs; err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("fixtures created after %v", time.Since(start))
 	if _, err := h.nb.AddEntry(NewEntry{Body: "one more"}); CodeOf(err) != CodeLimit {
 		t.Fatalf("add over the limit: %v", err)
 	}
+	t.Logf("AddEntry refused after %v", time.Since(start))
 	h.write(t, "journal/2026/11/2026-11-03-zzzzzzzzzz.md", "")
 	_, err := h.nb.Journal(JournalFilter{})
 	var e *Error
 	if !errors.As(err, &e) || e.Code != CodeLimit || e.Limit != LimitJournalEntries {
 		t.Fatalf("over the limit: %v", err)
 	}
+	t.Logf("Journal refused after %v", time.Since(start))
 	if _, err := h.nb.Progress(); CodeOf(err) != CodeLimit {
 		t.Fatalf("progress over the limit: %v", err)
 	}

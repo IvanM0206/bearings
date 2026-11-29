@@ -83,7 +83,7 @@ func (f *fakeEditorRun) initial() string {
 func runEditing(t *testing.T, dir string, f *fakeEditorRun, args ...string) (result, string) {
 	t.Helper()
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	setTempDir(t, tmp)
 	r := runOpts(t, opts{env: map[string]string{"BEARINGS_NOTEBOOK": dir, "EDITOR": f.cmd}, now: laterNow}, args...)
 	return r, tmp
 }
@@ -100,4 +100,13 @@ func leftovers(t *testing.T, tmp, prefix string) []string {
 		}
 	}
 	return out
+}
+
+// setTempDir points os.TempDir at dir: TMPDIR on POSIX systems, TMP and TEMP
+// on Windows.
+func setTempDir(t *testing.T, dir string) {
+	t.Helper()
+	t.Setenv("TMPDIR", dir)
+	t.Setenv("TMP", dir)
+	t.Setenv("TEMP", dir)
 }

@@ -187,7 +187,7 @@ func TestLogEditorFailure(t *testing.T) {
 func TestLogEditorCannotStart(t *testing.T) {
 	dir := newFixture(t)
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	setTempDir(t, tmp)
 	r := runOpts(t, opts{env: map[string]string{"BEARINGS_NOTEBOOK": dir, "EDITOR": "/nonexistent/editor --x"}}, "log")
 	wantFail(t, r, ExitFailure, `cannot start the editor "editor"`)
 	if l := leftovers(t, tmp, ""); len(l) != 0 {

@@ -6,12 +6,16 @@ on:
       - "cli/**"
       - "templates/**"
       - "format/**"
+      - "web/**"
+      - ".gitattributes"
       - ".github/workflows/cli.yml"
   pull_request:
     paths:
       - "cli/**"
       - "templates/**"
       - "format/**"
+      - "web/**"
+      - ".gitattributes"
       - ".github/workflows/cli.yml"
 
 permissions:
@@ -31,7 +35,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            race: "-race"
+          - os: macos-latest
+            race: "-race"
+          # The race detector needs cgo and a C toolchain, which the Windows
+          # runner image does not set up for Go by default.
+          - os: windows-latest
+            race: ""
     permissions:
       contents: read
     steps:
@@ -43,7 +55,8 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
       - name: Test
-        run: go test -race ./...
+        shell: bash
+        run: go test ${{ matrix.race }} ./...
       - name: Vet
         run: go vet ./...
       - name: Check generated templates are up to date

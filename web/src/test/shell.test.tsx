@@ -46,7 +46,7 @@ describe('app shell', () => {
     api.info.language = 'es';
     api.install();
     renderApp();
-    expect(await screen.findByRole('heading', { level: 1, name: /Bienvenido de nuevo/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Hola de nuevo/ })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('es');
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Idioma' }), 'en');
@@ -72,7 +72,7 @@ describe('app shell', () => {
     api.install();
     renderApp();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Language' }), 'es');
-    expect(await screen.findByRole('heading', { level: 1, name: /Bienvenido de nuevo/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Hola de nuevo/ })).toBeInTheDocument();
     spy.mockRestore();
   });
 

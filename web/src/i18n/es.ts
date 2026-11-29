@@ -64,7 +64,7 @@ export const es: Messages = {
   'type.personalHint': 'Solo para ti: no aparece en la ruta del rol.',
 
   'home.title': 'Inicio',
-  'home.greeting': 'Bienvenido de nuevo',
+  'home.greeting': 'Hola de nuevo',
   'home.quickTitle': '¿Qué has aprendido hoy?',
   'home.quickHint': 'Con una o dos líneas basta. Puedes añadir detalles después.',
   'home.quickPlaceholder': 'Hoy he aprendido que…',

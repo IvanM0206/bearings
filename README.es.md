@@ -15,6 +15,7 @@ para quien ocupe el puesto después de vos.
 |---|---|---|
 | [`cli/`](cli/) | Herramienta de línea de comandos `bearings` (Go). Tu cuaderno es una carpeta de archivos Markdown, sincronizada con git. | En desarrollo |
 | [`cli/internal/mcpserver`](docs/mcp.es.md) | Servidor MCP local (`bearings mcp`) para que asistentes como Claude lean y actualicen tu cuaderno. | En desarrollo |
+| [`bearings serve`](docs/serve.es.md) | Interfaz web local: tu cuaderno en el navegador, servida solo en 127.0.0.1. | En desarrollo |
 | [`web/`](web/) | App web instalable (funciona sin conexión, en compu y celular). Los datos quedan en tu navegador; importás y exportás cuadernos como archivos. | En desarrollo |
 | [`format/`](format/SPEC.md) | El formato de archivos del cuaderno, común a todas las partes. | v1 |
 | [`templates/`](templates/) | Cuadernos iniciales para roles específicos. Se aceptan contribuciones. | |

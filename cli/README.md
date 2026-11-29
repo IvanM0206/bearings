@@ -330,6 +330,24 @@ it is decompressed, not only trusted from the declared sizes.
 - `sync` never handles credentials: git's own helpers and SSH agent work as
   usual.
 
+**Windows**
+
+CI runs the full test suite on Windows (without `-race`, which needs cgo). Two
+things work differently there:
+
+- Windows has no POSIX mode bits, so the `0600`/`0700` modes are not applied
+  or checked. Notebook files are protected by the ACL they inherit from their
+  directory: the default notebook location (`%USERPROFILE%\bearings`) is only
+  readable by you and administrators. If you keep a notebook in a shared
+  folder, restrict its ACL yourself. The same applies to the temporary files
+  used by `log` and `edit` and to exported archives.
+- Without `O_NOFOLLOW`, symlinks are rejected with an `lstat` check before
+  opening and an identity (`os.SameFile`) check after. The symlink and
+  path-traversal tests run on Windows when the runner may create symlinks.
+- `bearings log` and `edit` are not interrupted by SIGTERM/SIGHUP, which
+  Windows does not deliver; the temporary files are still removed when the
+  editor exits.
+
 **Network and data**
 
 - The CLI makes no network calls of its own. Only `bearings sync` talks to a

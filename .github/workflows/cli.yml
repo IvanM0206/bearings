@@ -43,7 +43,7 @@ jobs:
           # The race detector needs cgo and a C toolchain, which the Windows
           # runner image does not set up for Go by default.
           - os: windows-latest
-            race: "-v -timeout 30m"
+            race: "-timeout 30m"
     permissions:
       contents: read
     steps:

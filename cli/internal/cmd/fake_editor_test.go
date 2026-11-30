@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -22,11 +23,18 @@ type fakeEditorRun struct {
 
 func newFakeEditor(t *testing.T, body string) *fakeEditorRun {
 	t.Helper()
+	// On Windows the script runs through the sh that ships with Git for
+	// Windows, since an editor command is executed without a shell.
+	sh := ""
 	if runtime.GOOS == "windows" {
-		t.Skip("the fake editor is a POSIX shell script")
+		var err error
+		if sh, err = exec.LookPath("sh"); err != nil {
+			t.Skip("no sh on PATH to run the fake editor")
+		}
 	}
 	dir := filepath.Join(t.TempDir(), "my editors")
 	must(t, os.Mkdir(dir, 0o700))
+	slashDir := filepath.ToSlash(dir)
 	script := `#!/bin/sh
 for last; do :; done
 {
@@ -35,12 +43,16 @@ for last; do :; done
   echo "file=$last"
   echo "filemode=$(stat -c %a "$last" 2>/dev/null || stat -f %Lp "$last")"
   echo "dirmode=$(stat -c %a "$(dirname "$last")" 2>/dev/null || stat -f %Lp "$(dirname "$last")")"
-} > "` + dir + `/record"
-cp "$last" "` + dir + `/initial"
+} > "` + slashDir + `/record"
+cp "$last" "` + slashDir + `/initial"
 ` + body + "\n"
 	path := filepath.Join(dir, "fake editor.sh")
 	must(t, os.WriteFile(path, []byte(script), 0o700))
-	return &fakeEditorRun{t: t, cmd: `"` + path + `" --wait`, logDir: dir}
+	cmd := `"` + path + `" --wait`
+	if sh != "" {
+		cmd = `"` + filepath.ToSlash(sh) + `" "` + filepath.ToSlash(path) + `" --wait`
+	}
+	return &fakeEditorRun{t: t, cmd: cmd, logDir: dir}
 }
 
 // record returns the facts the editor wrote down.
@@ -71,7 +83,7 @@ func (f *fakeEditorRun) initial() string {
 func runEditing(t *testing.T, dir string, f *fakeEditorRun, args ...string) (result, string) {
 	t.Helper()
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	setTempDir(t, tmp)
 	r := runOpts(t, opts{env: map[string]string{"BEARINGS_NOTEBOOK": dir, "EDITOR": f.cmd}, now: laterNow}, args...)
 	return r, tmp
 }
@@ -88,4 +100,13 @@ func leftovers(t *testing.T, tmp, prefix string) []string {
 		}
 	}
 	return out
+}
+
+// setTempDir points os.TempDir at dir: TMPDIR on POSIX systems, TMP and TEMP
+// on Windows.
+func setTempDir(t *testing.T, dir string) {
+	t.Helper()
+	t.Setenv("TMPDIR", dir)
+	t.Setenv("TMP", dir)
+	t.Setenv("TEMP", dir)
 }

@@ -1,0 +1,7 @@
+# Normalize text files to LF on every platform. Golden files, templates and the
+# generated template copy are compared byte for byte, so a Windows checkout must
+# not convert them to CRLF.
+* text=auto eol=lf
+
+# The embedded web build is committed byte for byte and must never be rewritten.
+cli/internal/server/webdist/** -text

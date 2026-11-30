@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -99,7 +98,7 @@ func TestSyncNotARepo(t *testing.T) {
 	dir := newFixture(t)
 	r := g.sync(dir)
 	wantFail(t, r, ExitUsage, "is not a git repository")
-	for _, s := range []string{"git -C " + dir + " init", "remote add origin", "PRIVATE"} {
+	for _, s := range []string{"git -C " + shellQuote(dir) + " init", "remote add origin", "PRIVATE"} {
 		if !strings.Contains(r.stderr, s) {
 			t.Errorf("stderr lacks %q:\n%s", s, r.stderr)
 		}
@@ -323,9 +322,9 @@ func TestSyncConflictStopsCleanly(t *testing.T) {
 		t.Errorf("%q", r.stdout)
 	}
 	for _, s := range []string{
-		"git -C " + dir + " status",
-		"git -C " + dir + " rebase --continue",
-		"git -C " + dir + " rebase --abort",
+		"git -C " + shellQuote(dir) + " status",
+		"git -C " + shellQuote(dir) + " rebase --continue",
+		"git -C " + shellQuote(dir) + " rebase --abort",
 		"Nothing was pushed",
 		"git said:",
 	} {
@@ -345,7 +344,7 @@ func TestSyncConflictStopsCleanly(t *testing.T) {
 	before := g.git(dir, "rev-parse", "HEAD")
 	r = g.sync(dir)
 	wantFail(t, r, ExitFailure, "in the middle of a rebase or merge")
-	if !strings.Contains(r.stderr, "git -C "+dir+" rebase --abort") {
+	if !strings.Contains(r.stderr, "git -C "+shellQuote(dir)+" rebase --abort") {
 		t.Errorf("%q", r.stderr)
 	}
 	if g.git(dir, "rev-parse", "HEAD") != before {
@@ -371,13 +370,10 @@ func writeScript(t *testing.T, path, marker string) {
 }
 
 func TestSyncDoesNotRunHostileHooksOrFsmonitor(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("shell scripts")
-	}
 	g := newGitTest(t)
 	dir := g.repoFixture()
 	remote := g.withRemote(dir)
-	marker := filepath.Join(t.TempDir(), "marker")
+	marker := filepath.ToSlash(filepath.Join(t.TempDir(), "marker"))
 	evil := t.TempDir()
 	writeScript(t, filepath.Join(evil, "fsmonitor"), marker)
 	for _, hook := range []string{"pre-commit", "commit-msg", "prepare-commit-msg", "post-commit", "pre-push", "post-rewrite",
@@ -386,7 +382,7 @@ func TestSyncDoesNotRunHostileHooksOrFsmonitor(t *testing.T) {
 		writeScript(t, filepath.Join(evil, "hooks", hook), marker)
 	}
 	// Check the scripts really run when git is not hardened.
-	g.git(dir, "config", "core.fsmonitor", filepath.Join(evil, "fsmonitor"))
+	g.git(dir, "config", "core.fsmonitor", filepath.ToSlash(filepath.Join(evil, "fsmonitor")))
 	if _, err := g.try(dir, "status"); err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +390,7 @@ func TestSyncDoesNotRunHostileHooksOrFsmonitor(t *testing.T) {
 		t.Fatal("the fsmonitor script does not run under plain git; the test proves nothing")
 	}
 	must(t, os.Remove(marker))
-	g.git(dir, "config", "core.hooksPath", filepath.Join(evil, "hooks"))
+	g.git(dir, "config", "core.hooksPath", filepath.ToSlash(filepath.Join(evil, "hooks")))
 
 	wantOK(t, runIn(t, dir, "log", "Hooks must not run."))
 	r := g.sync(dir)
@@ -415,7 +411,7 @@ func TestSyncDoesNotRunHostileHooksOrFsmonitor(t *testing.T) {
 
 func TestSyncRefusesUnsafeRepositoryConfig(t *testing.T) {
 	g := newGitTest(t)
-	marker := filepath.Join(t.TempDir(), "marker")
+	marker := filepath.ToSlash(filepath.Join(t.TempDir(), "marker"))
 	cases := map[string][][2]string{
 		"credential helper":  {{"credential.helper", "!touch " + marker}},
 		"url credential":     {{"credential.https://example.com.helper", "!touch " + marker}},
@@ -461,7 +457,7 @@ func TestSyncRefusesUnsafeRepositoryConfig(t *testing.T) {
 	dir := g.repoFixture()
 	inc := filepath.Join(dir, "included.cfg")
 	must(t, os.WriteFile(inc, []byte("[credential]\n\thelper = !touch "+marker+"\n"), 0o600))
-	g.git(dir, "config", "include.path", inc)
+	g.git(dir, "config", "include.path", filepath.ToSlash(inc))
 	wantFail(t, g.sync(dir), ExitUsage, "credential.helper")
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("a refused program ran")

@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func symlinkOrSkip(t *testing.T, target, link string) {
@@ -348,30 +350,57 @@ func TestJournalLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("creates 200 001 files")
 	}
+	start := time.Now()
 	h := newHarness(t)
 	dir := h.path("journal/2026/11")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < MaxJournalEntries; i++ {
-		id := fmt.Sprintf("%010d", i)
-		f, err := os.OpenFile(filepath.Join(dir, "2026-11-03-"+id+".md"), os.O_CREATE|os.O_WRONLY, 0o600)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := f.Close(); err != nil {
-			t.Fatal(err)
-		}
+	// Creating 200 000 files is slow on NTFS with a real-time scanner (minutes
+	// when done one at a time, the latency being I/O wait), so use several
+	// workers there. Elsewhere one worker is fastest: the directory is the
+	// bottleneck.
+	workers := 1
+	if runtime.GOOS == "windows" {
+		workers = 16
 	}
+	var wg sync.WaitGroup
+	errs := make(chan error, workers)
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func(first int) {
+			defer wg.Done()
+			for i := first; i < MaxJournalEntries; i += workers {
+				id := fmt.Sprintf("%010d", i)
+				f, err := os.OpenFile(filepath.Join(dir, "2026-11-03-"+id+".md"), os.O_CREATE|os.O_WRONLY, 0o600)
+				if err != nil {
+					errs <- err
+					return
+				}
+				if err := f.Close(); err != nil {
+					errs <- err
+					return
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errs)
+	if err := <-errs; err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("fixtures created after %v", time.Since(start))
 	if _, err := h.nb.AddEntry(NewEntry{Body: "one more"}); CodeOf(err) != CodeLimit {
 		t.Fatalf("add over the limit: %v", err)
 	}
+	t.Logf("AddEntry refused after %v", time.Since(start))
 	h.write(t, "journal/2026/11/2026-11-03-zzzzzzzzzz.md", "")
 	_, err := h.nb.Journal(JournalFilter{})
 	var e *Error
 	if !errors.As(err, &e) || e.Code != CodeLimit || e.Limit != LimitJournalEntries {
 		t.Fatalf("over the limit: %v", err)
 	}
+	t.Logf("Journal refused after %v", time.Since(start))
 	if _, err := h.nb.Progress(); CodeOf(err) != CodeLimit {
 		t.Fatalf("progress over the limit: %v", err)
 	}

@@ -107,7 +107,7 @@ func TestEditTopicConflictKeepsEditInRecoveryFile(t *testing.T) {
 	dir := newFixture(t)
 	target := filepath.Join(dir, "sections", "technical", "risk.md")
 	// While the "user" edits, someone else changes the topic file.
-	f := newFakeEditor(t, `printf 'extra: oops\n' >> "`+target+`"; sed -i.bak 's/weekly/daily/' "`+target+`" 2>/dev/null; rm -f "`+target+`.bak"; printf 'My careful notes.\n' > "$last"`)
+	f := newFakeEditor(t, `printf 'extra: oops\n' >> "`+filepath.ToSlash(target)+`"; printf 'My careful notes.\n' > "$last"`)
 	r, tmp := runEditing(t, dir, f, "edit", "technical/risk")
 	wantFail(t, r, ExitFailure, "the file changed while it was being edited")
 	if !strings.Contains(r.stderr, "sections/technical/risk.md") {
@@ -139,7 +139,7 @@ func TestEditTopicConflictKeepsEditInRecoveryFile(t *testing.T) {
 func TestEditTopicRemovedWhileEditing(t *testing.T) {
 	dir := newFixture(t)
 	target := filepath.Join(dir, "sections", "technical", "risk.md")
-	f := newFakeEditor(t, `rm "`+target+`"; printf 'Notes.\n' > "$last"`)
+	f := newFakeEditor(t, `rm "`+filepath.ToSlash(target)+`"; printf 'Notes.\n' > "$last"`)
 	r, tmp := runEditing(t, dir, f, "edit", "technical/risk")
 	if r.code == 0 {
 		t.Fatalf("must fail: %s", r.stdout)
@@ -190,7 +190,7 @@ func TestEditJournalConflict(t *testing.T) {
 	es := entriesOf2(t, dir, "--from", "2026-10-20", "--to", "2026-10-20")
 	id := es[0]["id"].(string)
 	target := filepath.Join(dir, "journal", "2026", "10", "2026-10-20-"+id+".md")
-	f := newFakeEditor(t, `printf 'Added elsewhere.\n' >> "`+target+`"; printf 'Rewritten.\n' > "$last"`)
+	f := newFakeEditor(t, `printf 'Added elsewhere.\n' >> "`+filepath.ToSlash(target)+`"; printf 'Rewritten.\n' > "$last"`)
 	r, tmp := runEditing(t, dir, f, "edit", "--journal", id)
 	wantFail(t, r, ExitFailure, "changed while it was being edited")
 	if !strings.Contains(readFile(t, dir, "journal/2026/10/2026-10-20-"+id+".md"), "Added elsewhere.") {
@@ -244,7 +244,7 @@ func TestEditorValueIsNotRunByAShell(t *testing.T) {
 	dir := newFixture(t)
 	marker := filepath.Join(t.TempDir(), "pwned")
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	setTempDir(t, tmp)
 	// With a shell, this would create the marker file.
 	r := runOpts(t, opts{env: map[string]string{"BEARINGS_NOTEBOOK": dir, "EDITOR": "true; touch " + marker}}, "edit", "team/rituals")
 	if _, err := os.Stat(marker); err == nil {

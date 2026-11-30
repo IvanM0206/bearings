@@ -222,6 +222,16 @@ claude mcp add bearings -- bearings mcp
 See [docs/mcp.md](../docs/mcp.md) (Spanish: [docs/mcp.es.md](../docs/mcp.es.md))
 for the tools, the security notes and the setup for Claude Desktop.
 
+## Web interface
+
+`bearings serve [--port N] [--read-only] [--no-open]` starts a local web
+server on `127.0.0.1` only and opens your notebook in the browser. Access
+needs a random one-run token, the server is protected against other sites and
+DNS rebinding, and nothing is sent over the network.
+
+Full guide, security model and troubleshooting: [docs/serve.md](../docs/serve.md)
+(for contributors: the API, error codes and how the interface is built).
+
 ## Confirmation and scripts
 
 Commands that delete data (`section rm`, `topic rm`, `topic edit
@@ -319,6 +329,24 @@ it is decompressed, not only trusted from the declared sizes.
   values.
 - `sync` never handles credentials: git's own helpers and SSH agent work as
   usual.
+
+**Windows**
+
+CI runs the full test suite on Windows (without `-race`, which needs cgo). Two
+things work differently there:
+
+- Windows has no POSIX mode bits, so the `0600`/`0700` modes are not applied
+  or checked. Notebook files are protected by the ACL they inherit from their
+  directory: the default notebook location (`%USERPROFILE%\bearings`) is only
+  readable by you and administrators. If you keep a notebook in a shared
+  folder, restrict its ACL yourself. The same applies to the temporary files
+  used by `log` and `edit` and to exported archives.
+- Without `O_NOFOLLOW`, symlinks are rejected with an `lstat` check before
+  opening and an identity (`os.SameFile`) check after. The symlink and
+  path-traversal tests run on Windows when the runner may create symlinks.
+- `bearings log` and `edit` are not interrupted by SIGTERM/SIGHUP, which
+  Windows does not deliver; the temporary files are still removed when the
+  editor exits.
 
 **Network and data**
 

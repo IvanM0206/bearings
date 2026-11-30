@@ -233,6 +233,18 @@ Consulta [docs/mcp.es.md](../docs/mcp.es.md) (en inglés:
 [docs/mcp.md](../docs/mcp.md)) para ver las herramientas, las notas de
 seguridad y la configuración de Claude Desktop.
 
+## Interfaz web
+
+`bearings serve [--port N] [--read-only] [--no-open]` inicia un servidor web
+local solo en `127.0.0.1` y abre tu cuaderno en el navegador. El acceso
+necesita un token aleatorio válido para una sola ejecución, el servidor está
+protegido contra otros sitios y contra DNS rebinding, y no se envía nada por la
+red.
+
+Guía completa, modelo de seguridad y solución de problemas:
+[docs/serve.es.md](../docs/serve.es.md) (para colaboradores, la API, los códigos
+de error y cómo se construye la interfaz están en la versión en inglés).
+
 ## Confirmación y scripts
 
 Los comandos que eliminan datos (`section rm`, `topic rm`, `topic edit

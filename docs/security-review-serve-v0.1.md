@@ -7,6 +7,7 @@
 | Base | `main` at `f3a2b3c74c79b4d1a69528950830e5dd467989c5` (`git diff main...HEAD`, 24 commits) |
 | Date | 2026-11-29 |
 | Result | No Critical or High findings. 1 Medium, 6 Low and 7 Info findings, all Open. |
+| Re-verified | `bb626c9` on 2026-11-30: SRV-01 and SRV-05 verified fixed; 1 new Low (SRV-15) and 1 new Info (SRV-16). See section 8. |
 
 ## 1. Scope
 
@@ -55,7 +56,7 @@ A single person runs `bearings serve` on their own Windows, macOS or Linux machi
 | SRV-02 | Low | The auth token can be used again for the whole run, but the docs call it one-time | `cli/internal/server/middleware.go:62-84`, `docs/serve.md:74,126` | Open |
 | SRV-03 | Low | Markdown makes `mailto:` links clickable, which SPEC §8 forbids | `web/src/markdown/safeUrl.ts:1` | Open |
 | SRV-04 | Low | DELETE routes take no version, so changes made elsewhere are deleted without a conflict | `cli/internal/server/api_write.go:99,266,490` | Open |
-| SRV-05 | Low | A wide Markdown table in a note freezes the tab for about 22 s | `web/src/markdown/Markdown.tsx:109` | Open |
+| SRV-05 | Low | A wide Markdown table in a note freezes the tab for about 22 s | `web/src/markdown/Markdown.tsx:109` | Fixed (commit da41a6c), verified at bb626c9 |
 | SRV-06 | Low | The CI `web` job runs `npm ci` with install scripts enabled | `.github/workflows/web.yml:42` | Open |
 | SRV-07 | Low | `npm audit` reports 7 moderate advisories in dev dependencies (minimatch) | `web/package.json` (`typescript-eslint` 8.72.0) | Open |
 | SRV-08 | Info | Errors that net/http writes itself carry none of the security headers | `cli/internal/server/server.go:135-143` | Open |
@@ -65,6 +66,8 @@ A single person runs `bearings serve` on their own Windows, macOS or Linux machi
 | SRV-12 | Info | No limit on concurrent connections | `cli/internal/server/server.go:135-143` | Open |
 | SRV-13 | Info | Error code `invalid_argument` is missing from the documented error table | `cli/internal/server/api.go:113`, `api_write.go:144`, `docs/serve.md` | Open |
 | SRV-14 | Info | govulncheck and golangci-lint could not be run in this review | tooling | Open |
+| SRV-15 | Low | The Markdown limits apply per note, not per page: the journal page renders 100 in-limit entries and freezes the tab for about 14 s | `web/src/markdown/Markdown.tsx:49-89`, `web/src/pages/JournalPage.tsx:15` | Open (found at bb626c9) |
+| SRV-16 | Info | `docs/serve.md` says the token is removed from "the history"; only the tab history is cleaned, not the browser's global history | `docs/serve.md:75-77`, `docs/serve.es.md` | Open (found at bb626c9) |
 
 ### SRV-01 (Medium): the session cookie, whose value is the auth token, is sent to every other port on 127.0.0.1
 
@@ -402,3 +405,72 @@ Each control below was checked and works. The method and evidence are given with
 - npm: production `npm audit` is clean. There are 7 moderate advisories in dev dependencies (SRV-07). Consider the full audit in CI and `--ignore-scripts` in the `web` job (SRV-06).
 - `web/.npmrc` sets `legacy-peer-deps=true` to work around an npm 10 peer-resolution crash. Peers are listed explicitly. This setting weakens npm's peer-conflict checks, so review it when dependencies change.
 - CI: the setup is good: SHA pins, least privilege, no `pull_request_target`, no secrets, no persisted credentials, and a reproducibility check of `webdist`. The `web` and `cli` workflows run on `push` to any branch and on `pull_request`. Fork PRs get a read-only token and no secrets.
+
+## 8. Re-verification at bb626c9
+
+| | |
+|---|---|
+| Commit | `bb626c9` (`git diff 6ad390c..bb626c9`: d5649ef, da41a6c, f7f67bd, 6a297cb, 5c822a9, bb626c9) |
+| Date | 2026-11-30 |
+| Scope | `cli/internal/server`, `cli/internal/cmd/serve.go`, `web/src/api`, `web/src/main.tsx`, `web/src/lib/router.ts`, `web/src/markdown`, docs, `webdist` |
+| Method | Code reading of the diff. The binary was built from `bb626c9` and run on a template notebook (`trading-bots-developer`) seeded with hostile files: `serve --no-open --port 18791`, probed with curl, and driven with Playwright 1.x (headless Chromium). A plain logging HTTP server listened on `127.0.0.1:18799`. |
+
+### SRV-01: Verified fixed
+
+**Server.**
+
+- No cookie anywhere. `grep -rn 'Set-Cookie\|SetCookie\|document.cookie' cli/internal web/src` (non-test) finds nothing. `Set-Cookie` was absent from the responses to `/`, `/auth?token=T`, `/auth?token=x`, `/api/v1/info`, `/nope` and `/assets/x.js`. Playwright's `context.cookies()` was `[]` after login and at the end of the run.
+- `authenticated` (`middleware.go:87-98`) accepts only exactly one `Authorization` header with the prefix `Bearer ` (matched without regard to case) and compares the rest with `tokenEqual` (SHA-256 of both sides, then `subtle.ConstantTimeCompare`). curl against `/api/v1/info`: no header 401; old cookie `bearings_session_18791=T` 401; `?token=T` 401; HTTP Basic with T as password 401; two identical Bearer headers 401; `Bearer  T` (two spaces) 401; wrong token 401; `Bearer T` 200; `bearer T` 200 (RFC 7235 makes the scheme case-insensitive).
+- The Host, Origin, Sec-Fetch-Site and content-type checks are untouched by the diff (only `serveAuth` and `authenticated` changed in `middleware.go`). Probed again: `Host: evil.com:18791` 421 on `/api` and `/auth`; `Sec-Fetch-Site: cross-site` 403 on `/api` and `/auth`; POST without Origin 403 `forbidden_origin`; POST with `Origin: http://127.0.0.1:18799` 403; POST with `text/plain` 415; POST with correct Origin and no Bearer 401.
+- `/auth?token=T` answers `303`, `Location: /#token=T`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `Content-Length: 0` (no body that repeats the Location). HEAD is the same. A wrong token gives the generic JSON 401 without echoing the token. The token did not appear in the server's stderr log.
+
+**Web.**
+
+- `bootstrapSession()` runs in `main.tsx` before `createRoot`. The imported modules do no network or navigation work at import time. A fetch wrapper installed with `addInitScript` saw 0 requests while `location.href` still held the token. After loading `/auth?token=T`: the final URL is `http://127.0.0.1:18791/#/`; `navigation.entries()` lists only `http://127.0.0.1:18791/#/`; the token is in `sessionStorage['bearings.token']` and not in `localStorage`. Every `/api/` request carried `Authorization: Bearer T` and no `Cookie` (`credentials: 'omit'`). The only request whose URL held the token was the `/auth?token=T` navigation itself. No request carried the token in `Referer`.
+- **Other ports (original repro).** These requests reached the listener on `127.0.0.1:18799`, and none carried a cookie, an `Authorization` header or a `Referer`: a Markdown link in a topic, a topic resource link, a typed navigation in the same tab, and a navigation after the user went back. Listener log: `/leak-md Cookie=None Auth=None Referer=None SFS=same-site`, `/leak-res … SFS=same-site`, `/typed … SFS=none`. A `fetch` from a page on that port to `http://127.0.0.1:18791/api/v1/info` with `credentials: 'include'` failed (no CORS headers, and no credential to send anyway). `sessionStorage` is per origin, so another port cannot read it.
+- **Crafted hashes.** `#token=T&x=1`, `#token=T?#/journal` and `#token=%E0%A4%A` are consumed whole as the token value and removed from the address. The stored value is then wrong, so the tab shows the "not signed in" message. `#/x#token=T` does not start with `#token=` and is left alone: it is routed as an unknown page and not stored. In every case the token is never sent anywhere: fragments are not transmitted, and the router ignores `#token=…` (`router.ts:21`).
+- **Hostile notebook / session fixation.** `safeHref` refuses fragment-only and relative links, so `[x](#token=attacker)` renders as text. Absolute same-origin links do render: `http://127.0.0.1:18791/#token=attacker` in a Markdown link or a resource, `/auth?token=attacker` and `/#/x#token=attacker`. Each opens with `target="_blank" rel="noopener noreferrer nofollow"`. That is a fresh browsing context with its own `sessionStorage`, so the original tab kept the right token after every click (verified). The new tab stored `attacker` and showed "not signed in". `/auth?token=attacker` gave 401. Writing `#token=attacker` into the current tab and then reloading does replace the stored token, but this needs the user to do it. **Fixation does not matter here.** The server accepts only its own random per-run token, so an attacker-chosen value can never authenticate. The worst outcome is a signed-out tab, which is fixed by reopening the printed address. No finding.
+- **History.** The tab's session history no longer holds the token (above). The browser's global, on-disk history could not be checked: headless Chromium keeps no `History` database. A desktop browser normally records the `/auth?token=T` address it was asked to open. This was already noted under SRV-02, and the token is valid only for the run. See SRV-16 for the docs wording.
+- **CSRF.** Still impossible. The credential is never sent ambiently (no cookie, no HTTP auth). Every mutating request needs a custom `Authorization` header, which a cross-origin page cannot add without a CORS preflight, and the server never answers one. The Origin, Sec-Fetch-Site and JSON content-type checks are still enforced.
+
+### SRV-05: Verified fixed
+
+`withinLimits` (`Markdown.tsx:61-89`) walks the parsed token stream, including inline children, iteratively. It enforces ≤ 100 000 opening/leaf tokens, ≤ 50 cells per row, ≤ 1 000 rows per table and nesting depth ≤ 32. It runs before any React element is created. Above any limit the whole source is shown in `<pre class="md-plain">` under a translated notice. Timings below are from hash change to the end marker in the DOM, in headless Chromium, with topic notes written as files:
+
+| Note (~250 KB unless noted) | Before | bb626c9 | Result |
+|---|---|---|---|
+| 62 500-column table (original repro) | 21 786 ms | **330 ms** | fallback, `<pre>` text equals the source |
+| Many 50×1 tables (tokens over the cap) | n/a | 220 ms | fallback, exact |
+| One cell holding `*a*`×80 000 | n/a | 151 ms | fallback, exact |
+| `>`×200 (deep nesting) / nested lists ×30 | n/a | 33 / 84 ms | fallback, exact |
+| 3 000 reference definitions + ~31 000 reference links | n/a | 304 ms | rendered, 19 154 elements |
+| `<div>…</div>` blocks (`html: false`) | n/a | 305 ms | rendered as escaped text, 0 HTML elements |
+| Largest in-limit tables: 50×600 and 50×985 empty cells (61 KB / 100 KB) | n/a | 398 / 477 ms | rendered, 30 706 / 50 291 elements |
+| `a\n`×49 000 (98 KB, just under the token cap) | n/a | 303 ms | rendered, 49 001 elements |
+
+The cap cannot be bypassed within one note. With `html: false`, markdown-it emits no `html_block`/`html_inline` tokens. Inline children are counted. Reference definitions produce no tokens. Many small tables hit the token cap. The fallback always shows the full source. Across notes the limits do not hold: see SRV-15.
+
+### Regression checks
+
+- `cd cli && GOTOOLCHAIN=auto go test -race ./...`: all packages pass (`server` and `cmd` re-run with `-count=1`). `go vet ./...` is clean.
+- `cd web && npm ci --ignore-scripts && npm test`: 149 tests pass.
+- `cd cli && GOTOOLCHAIN=auto go generate ./internal/server/...` followed by `git status --porcelain`: empty, so the committed `webdist` matches the source. `webdist/index.html` has one external module script and one external stylesheet: no inline script, no inline style and no `style=` attributes.
+- `docs/serve.md`, `docs/serve.es.md`, `web/README.md` and `doc.go` no longer mention a cookie session. They now say the token is valid for the whole run, which resolves the "one-time" wording part of SRV-02. SRV-02 itself stays Open, because the token is still reusable.
+
+### SRV-15 (Low): the Markdown limits apply per note, not per page: the journal page renders 100 in-limit entries and freezes the tab for about 14 s
+
+**Description.** `MARKDOWN_LIMITS` is checked separately by each `<Markdown>` instance. `JournalPage` loads `PAGE = 100` entries (`JournalPage.tsx:15`), and "load more" adds 100 more each time. Each `EntryCard` renders its whole body (≤ 64 KiB, `MaxEntryBodySize`). A body of about 50 KB fits under every limit, and 100 such bodies give millions of elements on one page. `SectionsPage` has the same per-instance pattern (≤ 500 sections × 2 000-character descriptions), but at much lower density. It was not measured.
+
+**Evidence.** 100 journal entries were written as files, each a 50-column table with 975 rows of empty cells (50 993 bytes, under 1 000 rows and 100 000 tokens). Opening `#/journal` took **14 368 ms** until all 100 bodies were in the DOM, with 4 979 068 elements and no fallback. With bodies of `a\n`×32 000 (64 KiB): 9 061 ms and 3 201 068 elements. With bodies over a per-note limit (all 100 fall back to `<pre>`): 7 424 ms. Even the fallback path is slow for 6.4 MB of note text on one page.
+
+**Impact.** The same as the original SRV-05, on a different page. A notebook imported from someone else's archive (attacker c) can make the journal page hang. Templates cannot ship journal entries (SPEC §1), so an archive is needed. There is no data exposure, and the rest of the UI and the CLI still work.
+
+**Recommended fix.** Bound the cost per page, not only per note. For example: render entry bodies in the list collapsed or truncated (say, the first ~2 000 characters or ~1 000 tokens, with "show more" rendering that single entry with the per-note limits); lower the page size; or share a token budget across the `<Markdown>` instances of one page and fall back to plain text once it is used up. Add a test with 100 maximal in-limit entries.
+
+### SRV-16 (Info): `docs/serve.md` says the token is removed from "the history"; only the tab history is cleaned
+
+**Description.** `docs/serve.md:75-77` says that the page "removes it from the address bar and the history". `docs/serve.es.md` says the same. `history.replaceState` removes the token from the tab's session history, as verified with `navigation.entries()`. Desktop browsers also keep a global, on-disk history. It usually records the `/auth?token=T` address the browser was launched with, and it may record `/#token=T` too. `replaceState` cannot remove those entries.
+
+**Impact.** Small. The token is valid only while the server runs, and anyone who can read the browser profile is the same OS user (out of scope). The docs promise slightly more than the code delivers.
+
+**Recommended fix.** Say "the tab's history", and note that the browser's own history may keep the address until the server stops, at which point the token is worthless.

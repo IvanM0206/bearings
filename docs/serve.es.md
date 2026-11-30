@@ -73,14 +73,18 @@ http://127.0.0.1:52417/auth?token=...
 ```
 
 - La dirección se imprime en la salida estándar y el navegador la abre. El
-  `token` es un secreto aleatorio, de un solo uso y válido solo para esta
-  ejecución. El servidor lo cambia por una cookie de sesión y redirige a `/`,
-  así que el token sale de la barra de direcciones. Mantén la dirección en
-  privado hasta entonces.
-- Cualquier página de la interfaz necesita esa cookie. Si abres la interfaz
-  sin ella, verás el mensaje *«Esta sesión no ha iniciado sesión. Abre la
-  dirección que `bearings serve` imprimió en tu terminal...»*. Abre la
-  dirección de la terminal actual.
+  `token` es un secreto aleatorio, válido durante toda la ejecución (no es de un solo
+  uso). El servidor redirige a `/#token=...`; la página lee el token, lo guarda
+  en esta pestaña del navegador (`sessionStorage`) y lo quita de la barra de
+  direcciones y del historial. No se usa ninguna cookie. Mantén la dirección en
+  privado: quien la tenga puede usar el cuaderno hasta que detengas el
+  servidor.
+- Cada pestaña del navegador es su propia sesión. Si abres la interfaz en una
+  pestaña nueva escribiendo `http://127.0.0.1:PUERTO/`, o tras cerrar la
+  pestaña, esa pestaña no tiene token y verás el mensaje *«Esta sesión no ha iniciado sesión. Abre la
+  dirección que `bearings serve` imprimió en tu terminal...»*. Abre de
+  nuevo la dirección de la terminal actual (una pestaña duplicada o recargada
+  conserva su token; una abierta a mano, no).
 - Detener el servidor (Ctrl+C) termina la sesión. Volver a arrancarlo genera
   otro token y, salvo que uses `--port`, otro puerto; las direcciones
   anteriores dejan de funcionar.
@@ -100,12 +104,15 @@ En pocas palabras:
   es configurable.
 - **Un secreto por ejecución.** El token tiene 256 bits aleatorios, se crea al
   arrancar el servidor y nunca se guarda. Toda petición a la API necesita la
-  cookie de sesión, que solo el token puede obtener. Otros programas y otros
-  usuarios de tu equipo no pueden leer el cuaderno por la API sin ella.
-- **La cookie.** Es `HttpOnly` (los scripts de la página no pueden leerla),
-  `SameSite=Strict` (otros sitios nunca la envían) y no tiene caducidad, así
-  que termina al cerrar el navegador. Su nombre incluye el puerto, así que dos
-  servidores en marcha no se pisan las cookies.
+  cabecera `Authorization: Bearer <token>`. Otros programas y otros usuarios de
+  tu equipo no pueden leer el cuaderno por la API sin ella.
+- **Sin cookie.** Los navegadores envían las cookies a todos los puertos de
+  `127.0.0.1`, así que una cookie entregaría el token a cualquier otro servicio
+  web local que visites. La página guarda el token en `sessionStorage`, que
+  pertenece a esa dirección y puerto exactos, y solo lo envía a su propio
+  servidor. El token viaja en el fragmento de la URL (`#token=...`), que los
+  navegadores nunca envían a un servidor ni en `Referer`, y la página lo quita
+  enseguida. El servidor no establece cookies e ignora las que reciba.
 - **Nombres de host no válidos se rechazan.** Una página de otro sitio puede
   apuntar un nombre de dominio a `127.0.0.1` (DNS rebinding). El servidor solo
   responde a `127.0.0.1:PUERTO` y `localhost:PUERTO`; cualquier otro recibe
@@ -129,7 +136,8 @@ En pocas palabras:
 - **Un token en la lista de procesos.** Mientras se lanza el navegador, la
   dirección (con el token) es un argumento del programa que la abre (`xdg-open`,
   `open` o `rundll32`). Otros usuarios del mismo equipo pueden verla en la lista
-  de procesos durante ese momento. En un equipo compartido, usa `--no-open` y
+  de procesos durante ese momento (y, si el navegador no estaba ya abierto,
+  mientras viva ese proceso del navegador). En un equipo compartido, usa `--no-open` y
   pega tú la dirección en el navegador. El token sigue valiendo hasta que
   detengas el servidor, así que no lo pegues en ningún otro lugar.
 
@@ -144,8 +152,9 @@ equipo sin pantalla, usa `--no-open`.
 puerto que pediste. Quita `--port` para obtener un puerto libre, o elige otro
 número.
 
-**401, o «Esta sesión no ha iniciado sesión».** Falta la cookie o pertenece a una
-ejecución anterior. Abre la dirección que imprimió el `bearings serve` actual
+**401, o «Esta sesión no ha iniciado sesión».** Esta pestaña no tiene token (por ejemplo, escribiste la
+dirección a mano o abriste una pestaña nueva) o pertenece a una ejecución
+anterior. Abre la dirección que imprimió el `bearings serve` actual
 (la que tiene `/auth?token=`). Si reiniciaste el servidor, usa la dirección
 nueva.
 

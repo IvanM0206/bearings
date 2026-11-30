@@ -71,13 +71,17 @@ http://127.0.0.1:52417/auth?token=...
 ```
 
 - The address is printed on stdout and the browser opens it. The `token` is a
-  random, one-time secret valid for this run only. The server exchanges it
-  for a session cookie and redirects to `/`, so the token leaves the address
-  bar. Keep the address private until then.
-- Any page of the interface needs that cookie. If you open the interface
-  without it, you see the message *"This session is not signed in. Open the
+  random secret that is valid for the whole run (it is not one-time). The
+  server redirects to `/#token=...`; the page reads the token, keeps it in
+  this browser tab (`sessionStorage`) and removes it from the address bar and
+  the history. No cookie is used. Keep the address private: anyone who has it
+  can use the notebook until you stop the server.
+- Each browser tab is its own session. If you open the interface in a new tab
+  by typing `http://127.0.0.1:PORT/`, or after closing the tab, the tab has no
+  token and you see the message *"This session is not signed in. Open the
   address that `bearings serve` printed in your terminal..."*. Open the
-  address from the current terminal session.
+  address from the current terminal session again (a tab you duplicate or
+  reload keeps its token; a tab you open by hand does not).
 - Stopping the server (Ctrl+C) ends the session. Starting it again gives a new
   token and, unless you use `--port`, a new port, so old addresses stop
   working.
@@ -96,13 +100,16 @@ In plain words:
   address. Other computers on your network cannot reach it. The address is not
   configurable.
 - **A secret per run.** The token is 256 random bits, created when the server
-  starts and never saved. Every API request needs the session cookie, which
-  only the token can get. Other programs and other users of your computer
-  cannot read the notebook through the API without it.
-- **The cookie.** It is `HttpOnly` (page scripts cannot read it),
-  `SameSite=Strict` (other sites never send it), and has no expiry, so it ends
-  when the browser closes. Its name contains the port, so two running servers
-  do not overwrite each other's cookies.
+  starts and never saved. Every API request needs the header
+  `Authorization: Bearer <token>`. Other programs and other users of your
+  computer cannot read the notebook through the API without it.
+- **No cookie.** Browsers send cookies to every port of `127.0.0.1`, so a
+  cookie would hand the token to any other local web service you visit. The
+  page keeps the token in `sessionStorage`, which belongs to this exact
+  address and port, and sends it only to its own server. The token travels in
+  the URL fragment (`#token=...`), which browsers never send to a server or
+  in a `Referer`, and the page removes it right away. The server sets no
+  cookie and ignores any it receives.
 - **Wrong host names are refused.** A page on another site can point a domain
   name at `127.0.0.1` (DNS rebinding). The server answers only to
   `127.0.0.1:PORT` and `localhost:PORT`; anything else gets `421`.
@@ -123,7 +130,8 @@ In plain words:
 - **One token in the process list.** While the browser is being launched, the
   address (with the token) is an argument of the program that opens it
   (`xdg-open`, `open` or `rundll32`). Other users of the same machine can see
-  it in the process list for that moment. On a shared machine, use
+  it in the process list for that moment (and, if the browser was not
+  already running, for as long as that browser process lives). On a shared machine, use
   `--no-open` and paste the address into your browser yourself. The token
   still works until you stop the server, so do not paste it anywhere else.
 
@@ -137,8 +145,8 @@ machine, use `--no-open`.
 **"cannot listen on 127.0.0.1" (port in use).** Another program uses the port
 you asked for. Leave out `--port` to get a free port, or choose another number.
 
-**401, or "This session is not signed in".** The cookie is missing or belongs
-to an earlier run. Open the address printed by the current `bearings serve`
+**401, or "This session is not signed in".** This tab has no token (for example you typed the address
+by hand or opened a new tab) or it belongs to an earlier run. Open the address printed by the current `bearings serve`
 (the one with `/auth?token=`). If you restarted the server, use the new address.
 
 **The page is blank.** Reload the page. Make sure the terminal still shows
@@ -161,7 +169,7 @@ is `cli/internal/server` (see its `doc.go` for the threat model).
 
 ### API
 
-Base path: `/api/v1`. Every route needs the session cookie. Routes are defined
+Base path: `/api/v1`. Every route needs the `Authorization: Bearer <token>` header. Routes are defined
 in one table, `buildRoutes` in `cli/internal/server/api.go`; `GET` routes also
 answer `HEAD`. Write routes are refused in read-only mode.
 
@@ -194,9 +202,9 @@ answer `HEAD`. Write routes are refused in read-only mode.
 | PATCH | `/api/v1/journal/{id}` | write |
 | DELETE | `/api/v1/journal/{id}` | write |
 
-Outside `/api/`, two more paths exist: `GET /auth?token=...` (exchanges the
-token for the cookie and redirects to `/`) and the embedded interface files
-under `/` (no cookie needed, no notebook data). An unknown path returns
+Outside `/api/`, two more paths exist: `GET /auth?token=...` (checks the
+token and redirects to `/#token=...`, with no cookie) and the embedded interface
+files under `/` (no token needed, no notebook data). An unknown path returns
 `index.html` only when the browser asks for a page (`Accept: text/html`);
 other requests get `404`.
 
@@ -231,7 +239,7 @@ paths or file names.
 | 500 | `notebook_error`, `internal` |
 
 Requests are checked in this order: Host (`421`), `Sec-Fetch-Site` (`403`),
-`OPTIONS` (`405`), then for `/api/` paths: path form (`400`), cookie (`401`),
+`OPTIONS` (`405`), then for `/api/` paths: path form (`400`), bearer token (`401`),
 route match (`404` or `405`). Mutating requests then need a matching `Origin`
 (`403`), are refused in read-only mode (`403`), and need a JSON body of an
 allowed size (`413` or `415`).

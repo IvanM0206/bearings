@@ -51,7 +51,7 @@ A single person runs `bearings serve` on their own Windows, macOS or Linux machi
 
 | ID | Severity | Title | Location | Status |
 |---|---|---|---|---|
-| SRV-01 | Medium | The session cookie, whose value is the auth token, is sent to every other port on 127.0.0.1 | `cli/internal/server/middleware.go:76-82`, `server.go:107` | Open |
+| SRV-01 | Medium | The session cookie, whose value is the auth token, is sent to every other port on 127.0.0.1 | `cli/internal/server/middleware.go:76-82`, `server.go:107` | Fixed in f7f67bd (server) and 6a297cb (web): no cookie; `/auth` redirects to `/#token=T`, the page keeps the token in `sessionStorage` and sends `Authorization: Bearer` |
 | SRV-02 | Low | The auth token can be used again for the whole run, but the docs call it one-time | `cli/internal/server/middleware.go:62-84`, `docs/serve.md:74,126` | Open |
 | SRV-03 | Low | Markdown makes `mailto:` links clickable, which SPEC §8 forbids | `web/src/markdown/safeUrl.ts:1` | Open |
 | SRV-04 | Low | DELETE routes take no version, so changes made elsewhere are deleted without a conflict | `cli/internal/server/api_write.go:99,266,490` | Open |

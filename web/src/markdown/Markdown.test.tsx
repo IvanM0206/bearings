@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Markdown } from './Markdown';
 import { safeHref } from './safeUrl';
 
-const labels = { image: 'Image' };
+const labels = { image: 'Image', tooComplex: 'Shown as plain text: too large or complex.' };
 
 function html(source: string): HTMLElement {
   const { container } = render(<Markdown source={source} labels={labels} />);
@@ -135,5 +135,62 @@ describe('Markdown rendering', () => {
 
   it('renders nothing risky for empty input', () => {
     expect(html('').innerHTML).toBe('');
+  });
+});
+
+describe('render limits (SRV-05)', () => {
+  function expectPlain(source: string, maxMs = 3000): void {
+    const start = performance.now();
+    const root = html(source);
+    expect(performance.now() - start).toBeLessThan(maxMs);
+    expect(root.querySelector('.md-notice')?.textContent).toBe(labels.tooComplex);
+    const pre = root.querySelector('pre.md-plain');
+    expect(pre?.textContent).toBe(source);
+    expect(root.querySelector('table')).toBeNull();
+  }
+
+  it('shows the 62,500-column table repro as plain text, fast', () => {
+    const source = '|a'.repeat(62500) + '\n' + '|-'.repeat(62500) + '\n';
+    expect(source.length).toBeGreaterThan(250_000 - 10);
+    expectPlain(source, 1000);
+  });
+
+  it('falls back for too many columns, rows, tokens and depth', () => {
+    expectPlain('|a'.repeat(51) + '\n' + '|-'.repeat(51) + '\n');
+    expectPlain('|a|b|\n|-|-|\n' + '|x|y|\n'.repeat(1000));
+    expectPlain('**a** '.repeat(40000));
+    expectPlain(Array.from({ length: 40 }, (_, i) => `${' '.repeat(i * 2)}- x`).join('\n'));
+    expectPlain('> '.repeat(40) + 'x');
+  });
+
+  it('keeps other pathological inputs fast', () => {
+    for (const source of ['[a](https://e.co) '.repeat(15000), '[!['.repeat(83333), '*'.repeat(250000), '['.repeat(250000)]) {
+      const start = performance.now();
+      html(source);
+      expect(performance.now() - start).toBeLessThan(3000);
+    }
+  });
+
+  it('still renders notes within the limits as Markdown', () => {
+    const cols = 50;
+    const head = '|' + Array.from({ length: cols }, (_, i) => `h${i}`).join('|') + '|';
+    const sep = '|' + '-|'.repeat(cols);
+    const row = '|' + 'x|'.repeat(cols);
+    const root = html([head, sep, ...Array.from({ length: 299 }, () => row)].join('\n'));
+    expect(root.querySelector('.md-notice')).toBeNull();
+    expect(root.querySelectorAll('tr')).toHaveLength(300);
+    expect(root.querySelectorAll('th')).toHaveLength(cols);
+  });
+
+  it('renders a table with the maximum rows as Markdown', () => {
+    const root = html('|a|b|\n|-|-|\n' + '|x|y|\n'.repeat(999));
+    expect(root.querySelector('.md-notice')).toBeNull();
+    expect(root.querySelectorAll('tr')).toHaveLength(1000);
+  });
+
+  it('renders moderately nested lists as Markdown', () => {
+    const root = html(Array.from({ length: 10 }, (_, i) => `${' '.repeat(i * 2)}- x`).join('\n'));
+    expect(root.querySelector('.md-notice')).toBeNull();
+    expect(root.querySelectorAll('ul')).toHaveLength(10);
   });
 });

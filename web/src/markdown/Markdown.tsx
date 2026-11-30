@@ -35,6 +35,58 @@ function buildTree(tokens: Token[]): Node[] {
 export interface MarkdownLabels {
   /** Text for an image without alt text. */
   image: string;
+  /** Notice shown above a note that is displayed as plain text because it exceeds the render limits. */
+  tooComplex: string;
+}
+
+// Rendering limits (SRV-05). Notes may be up to 256 KiB, so a hostile note
+// could otherwise become hundreds of thousands of React elements and freeze
+// the tab. The values are far above anything a real note needs. When any
+// limit is exceeded the WHOLE note is shown as plain preformatted text (never
+// partially rendered, so no content is hidden). The check runs on the parsed
+// token stream, before any React element is created; parsing itself is cheap
+// (about 0.5 s for the worst 256 KiB input measured).
+export const MARKDOWN_LIMITS = {
+  /** Opening and leaf tokens in the whole note (about one React element each), inline children included. */
+  maxTokens: 100_000,
+  /** Cells in one table row. */
+  maxTableColumns: 50,
+  /** Rows in one table, header included. */
+  maxTableRows: 1_000,
+  /** Depth of nested containers (lists, quotes, emphasis, links, tables). */
+  maxDepth: 32,
+} as const;
+
+/** True when the parsed tokens are within MARKDOWN_LIMITS. Iterative, so depth cannot overflow the stack. */
+export function withinLimits(tokens: Token[]): boolean {
+  const L = MARKDOWN_LIMITS;
+  let count = 0;
+  let depth = 0;
+  let rowCells = 0;
+  let tableRows = 0;
+  // Each frame is a token list with its own nesting depth; inline children are walked in place.
+  const work: { list: Token[]; base: number }[] = [{ list: tokens, base: 0 }];
+  while (work.length > 0) {
+    const { list, base } = work.pop() as { list: Token[]; base: number };
+    depth = base;
+    for (const t of list) {
+      if (t.nesting !== -1 && ++count > L.maxTokens) return false;
+      if (t.nesting === 1) {
+        if (++depth > L.maxDepth) return false;
+      } else if (t.nesting === -1) {
+        depth--;
+      }
+      if (t.type === 'table_open') tableRows = 0;
+      else if (t.type === 'tr_open') {
+        rowCells = 0;
+        if (++tableRows > L.maxTableRows) return false;
+      } else if (t.type === 'th_open' || t.type === 'td_open') {
+        if (++rowCells > L.maxTableColumns) return false;
+      }
+      if (t.children && t.children.length > 0) work.push({ list: t.children, base: depth });
+    }
+  }
+  return true;
 }
 
 const LINK_REL = 'noopener noreferrer nofollow';
@@ -167,9 +219,25 @@ function renderNodes(nodes: Node[], labels: MarkdownLabels): ReactNode[] {
 
 /** Renders Markdown source as safe React elements. */
 export function Markdown({ source, labels, className }: { source: string; labels: MarkdownLabels; className?: string }) {
-  const nodes = useMemo(() => {
+  const result = useMemo(() => {
     const tokens = md.parse(source, {});
+    if (!withinLimits(tokens)) return null;
     return tokens.length === 0 ? [] : renderNodes(buildTree(tokens), labels);
   }, [source, labels]);
-  return <div className={className ? `md ${className}` : 'md'}>{nodes}</div>;
+  const cls = className ? `md ${className}` : 'md';
+  if (result === null) {
+    return (
+      <div className={cls}>
+        <p className="md-notice" role="note">
+          {labels.tooComplex}
+        </p>
+        {/* A scrollable region must be reachable with the keyboard. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <pre tabIndex={0} className="md-plain">
+          {source}
+        </pre>
+      </div>
+    );
+  }
+  return <div className={cls}>{result}</div>;
 }

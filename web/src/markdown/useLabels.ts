@@ -4,5 +4,5 @@ import type { MarkdownLabels } from './Markdown';
 
 export function useMarkdownLabels(): MarkdownLabels {
   const { t } = useI18n();
-  return useMemo(() => ({ image: t('common.imageAlt') }), [t]);
+  return useMemo(() => ({ image: t('common.imageAlt'), tooComplex: t('common.markdownTooComplex') }), [t]);
 }

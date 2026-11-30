@@ -48,6 +48,7 @@ export const en = {
   'common.more': 'Show more',
   'common.markdownHint': 'You can use Markdown: **bold**, lists, links.',
   'common.imageAlt': 'Image',
+  'common.markdownTooComplex': 'This note is too large or complex to format, so it is shown as plain text.',
   'common.stepOfTotal': 'Step {step}',
 
   'status.pending': 'Pending',

@@ -46,6 +46,7 @@ export const es: Messages = {
   'common.more': 'Mostrar más',
   'common.markdownHint': 'Puedes usar Markdown: **negrita**, listas, enlaces.',
   'common.imageAlt': 'Imagen',
+  'common.markdownTooComplex': 'Esta nota es demasiado grande o compleja para darle formato, así que se muestra como texto sin formato.',
   'common.stepOfTotal': 'Paso {step}',
 
   'status.pending': 'Pendiente',

@@ -1,8 +1,8 @@
 # Bearings web interface
 
 React + TypeScript single-page app served by `bearings serve`. Data comes from the local JSON API
-(`/api/v1`, same origin, session cookie); nothing is stored in the browser except the chosen language
-(`localStorage`, key `bearings.language`).
+(`/api/v1`, same origin, `Authorization: Bearer` token, no cookies); the browser stores only the chosen language
+(`localStorage`, key `bearings.language`) and, per tab, the session token (`sessionStorage`).
 
 ## Develop
 
@@ -13,8 +13,9 @@ npm run typecheck && npm run lint && npm test
 BEARINGS_DEV_API=http://127.0.0.1:<port> npm run dev   # proxies /api to a running `bearings serve`
 ```
 
-Open the `/auth?token=...` URL printed by `bearings serve` once so the browser gets the session cookie
-(use the same origin as the dev server for the cookie to be sent, or test through the Go server).
+Open the `/auth?token=...` URL printed by `bearings serve` (test through the Go server), or, with the dev
+server, open `http://localhost:<dev port>/#token=<token>`: the page keeps the token in `sessionStorage` and
+removes it from the address bar.
 
 ## Build into the Go binary
 

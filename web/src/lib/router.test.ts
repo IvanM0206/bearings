@@ -22,3 +22,10 @@ describe('hash routes', () => {
     expect(parseHash(links.search('a&b=c')).query.get('q')).toBe('a&b=c');
   });
 });
+
+describe('session token in the hash', () => {
+  it('is never read as a route', async () => {
+    const { parseHash } = await import('./router');
+    expect(parseHash('#token=secret')).toEqual({ segments: [], query: new URLSearchParams() });
+  });
+});

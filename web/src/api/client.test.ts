@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api, kindOf } from './client';
+import { resetSession } from './session';
 
 function respond(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -49,14 +50,25 @@ describe('kindOf', () => {
   });
 });
 
+describe('api client without a token', () => {
+  it('fails as unauthorized without calling the server', async () => {
+    resetSession();
+    const spy = stub(() => respond(200, {}));
+    const e = await failure(api.info());
+    expect(e.kind).toBe('unauthorized');
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
 describe('api client', () => {
-  it('sends credentials, accepts JSON and parses the answer', async () => {
+  it('sends the bearer token, accepts JSON and parses the answer', async () => {
     const spy = stub(() => respond(200, { name: 'N', language: 'es', format: 1, read_only: false }));
     const info = await api.info();
     expect(info.language).toBe('es');
     const [url, init] = spy.mock.calls[0] ?? [];
     expect(url).toBe('/api/v1/info');
-    expect(init?.credentials).toBe('same-origin');
+    expect(init?.credentials).toBe('omit');
+    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer test-token');
     expect(init?.method).toBe('GET');
     expect((init?.headers as Record<string, string>)['Accept']).toBe('application/json');
   });

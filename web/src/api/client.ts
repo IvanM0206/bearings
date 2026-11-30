@@ -13,12 +13,13 @@ import type {
   Topic,
   TopicType,
 } from './types';
+import { getToken } from './session';
 
 const BASE = '/api/v1';
 
 /** What went wrong, in terms the interface reacts to. */
 export type ErrorKind =
-  | 'unauthorized' // 401: the session cookie is missing or expired
+  | 'unauthorized' // 401: this tab has no token, or it belongs to an earlier run
   | 'read_only' // 403 read_only: the notebook was opened read-only
   | 'forbidden' // any other 403 / 421
   | 'not_found'
@@ -86,10 +87,15 @@ async function errorFrom(res: Response): Promise<ApiError> {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const token = getToken();
+  // No token: this tab was not opened from the address `bearings serve` printed.
+  if (!token) throw new ApiError('unauthorized', 401, 'unauthorized');
+  const headers: Record<string, string> = { Accept: 'application/json', Authorization: `Bearer ${token}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
   const init: RequestInit = {
     method,
-    credentials: 'same-origin',
-    headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+    credentials: 'omit',
+    headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     ...(signal ? { signal } : {}),
   };

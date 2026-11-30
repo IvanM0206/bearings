@@ -17,6 +17,8 @@ function decode(s: string): string {
 }
 
 export function parseHash(hash: string): Route {
+  // A session token in the address is never a route (the bootstrap removes it).
+  if (hash.startsWith('#token=')) return { segments: [], query: new URLSearchParams() };
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
   const [path = '', ...rest] = raw.split('?');
   const segments = path.split('/').filter((s) => s !== '').map(decode);

@@ -163,13 +163,18 @@ describe('render limits (SRV-05)', () => {
     expectPlain('> '.repeat(40) + 'x');
   });
 
-  it('keeps other pathological inputs fast', () => {
-    for (const source of ['[a](https://e.co) '.repeat(15000), '[!['.repeat(83333), '*'.repeat(250000), '['.repeat(250000)]) {
-      const start = performance.now();
-      html(source);
-      expect(performance.now() - start).toBeLessThan(3000);
-    }
-  });
+  // One test per input: each must render within 3 s; the test timeout only
+  // leaves headroom for slower CI runners (jsdom setup, GC).
+  it.each([
+    ['many links', '[a](https://e.co) '.repeat(15000)],
+    ['nested image brackets', '[!['.repeat(83333)],
+    ['emphasis markers', '*'.repeat(250000)],
+    ['open brackets', '['.repeat(250000)],
+  ])('keeps pathological input fast: %s', (_name, source) => {
+    const start = performance.now();
+    html(source);
+    expect(performance.now() - start).toBeLessThan(3000);
+  }, 10000);
 
   it('still renders notes within the limits as Markdown', () => {
     const cols = 50;

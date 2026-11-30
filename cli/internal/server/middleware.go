@@ -58,7 +58,12 @@ func (s *Server) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// serveAuth exchanges the per-run token for a session cookie.
+// serveAuth hands the per-run token to the web interface. It answers with a
+// redirect whose Location carries the token in the URL fragment: browsers
+// never send a fragment to any server, nor in Referer, and the page moves
+// it out of the address bar. No cookie is ever set (a cookie would also go
+// to every other port on 127.0.0.1); the page sends the token in an
+// Authorization header instead.
 func (s *Server) serveAuth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -70,22 +75,26 @@ func (s *Server) serveAuth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized", "Authentication required.")
 		return
 	}
-	// A session cookie: no Expires or Max-Age, so it goes away when the
-	// browser closes. Secure is not set because the page is plain http on
-	// loopback.
-	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is impossible on plain-http loopback; HttpOnly and SameSite=Strict are set
-		Name:     s.cookie,
-		Value:    s.token,
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	// The body of http.Redirect would repeat the Location, so it is written
+	// by hand: a fixed, empty body.
+	w.Header().Set("Location", "/#token="+s.token)
+	w.WriteHeader(http.StatusSeeOther)
 }
 
+// authenticated reports whether the request carries exactly one
+// "Authorization: Bearer <token>" header with the right token. Cookies are
+// ignored.
 func (s *Server) authenticated(r *http.Request) bool {
-	c, err := r.Cookie(s.cookie)
-	return err == nil && tokenEqual(c.Value, s.token)
+	vals := r.Header.Values("Authorization")
+	if len(vals) != 1 {
+		return false
+	}
+	const prefix = "Bearer "
+	v := vals[0]
+	if len(v) <= len(prefix) || !strings.EqualFold(v[:len(prefix)], prefix) {
+		return false
+	}
+	return tokenEqual(v[len(prefix):], s.token)
 }
 
 // pathIsClean reports whether the request path of an API call is in its

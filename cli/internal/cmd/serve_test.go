@@ -98,11 +98,11 @@ func TestServeCommand(t *testing.T) {
 	resp, err := c.Get(url)
 	must(t, err)
 	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusSeeOther || len(resp.Cookies()) != 1 {
-		t.Fatalf("auth: %d %v", resp.StatusCode, resp.Cookies())
+	if resp.StatusCode != http.StatusSeeOther || len(resp.Cookies()) != 0 || !strings.HasPrefix(resp.Header.Get("Location"), "/#token=") {
+		t.Fatalf("auth: %d %v %q", resp.StatusCode, resp.Cookies(), resp.Header.Get("Location"))
 	}
 	req, _ := http.NewRequest("GET", "http://127.0.0.1:"+m[1]+"/api/v1/info", nil)
-	req.AddCookie(resp.Cookies()[0])
+	req.Header.Set("Authorization", "Bearer "+strings.TrimPrefix(resp.Header.Get("Location"), "/#token="))
 	resp, err = c.Do(req)
 	must(t, err)
 	body, _ := io.ReadAll(resp.Body)

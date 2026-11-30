@@ -116,38 +116,49 @@ func assertNoSection(t *testing.T, e *testEnv, slug string) {
 	}
 }
 
-func TestAPIRequiresCookie(t *testing.T) {
+func TestAPIRequiresBearer(t *testing.T) {
 	e := newEnv(t, false)
+	tok := e.srv.token
 	for _, rt := range e.srv.routes {
 		path := concrete(rt.pattern)
 		for name, o := range map[string]opt{
-			"none":  withoutCookie(),
-			"wrong": withHeader("Cookie", e.srv.cookie+"=wrong"),
-			"other": withHeader("Cookie", "other="+e.srv.token),
-			"empty": withHeader("Cookie", e.srv.cookie+"="),
+			"none":           withoutAuth(),
+			"wrong":          withHeader("Authorization", "Bearer wrong"),
+			"empty":          withHeader("Authorization", ""),
+			"bearer only":    withHeader("Authorization", "Bearer"),
+			"bearer empty":   withHeader("Authorization", "Bearer "),
+			"basic":          withHeader("Authorization", "Basic "+tok),
+			"bare token":     withHeader("Authorization", tok),
+			"token prefix":   withHeader("Authorization", "Bearer "+tok[:10]),
+			"token + suffix": withHeader("Authorization", "Bearer "+tok+"x"),
+			"two spaces":     withHeader("Authorization", "Bearer  "+tok),
+			"cookie only":    func(r *http.Request) { r.Header.Del("Authorization"); r.Header.Set("Cookie", "bearings_session="+tok) },
+			"two headers":    func(r *http.Request) { r.Header.Add("Authorization", "Bearer wrong") },
+			"query only":     func(r *http.Request) { r.Header.Del("Authorization"); r.URL.RawQuery = "token=" + tok },
 		} {
 			rec := e.do(rt.method, path, map[string]any{}, o)
 			if rec.Code != http.StatusUnauthorized {
-				t.Errorf("%s %s (%s cookie): %d, want 401", rt.method, path, name, rec.Code)
+				t.Errorf("%s %s (%s): %d, want 401", rt.method, path, name, rec.Code)
 			}
 			if got := errCode(t, rec); got != "unauthorized" {
-				t.Errorf("%s %s: code %q", rt.method, path, got)
+				t.Errorf("%s %s (%s): code %q", rt.method, path, name, got)
 			}
 		}
 	}
 	// Unknown API paths do not reveal anything before authentication.
-	if rec := e.do("GET", "/api/v1/nope", nil, withoutCookie()); rec.Code != 401 {
-		t.Errorf("unknown path without cookie: %d", rec.Code)
+	if rec := e.do("GET", "/api/v1/nope", nil, withoutAuth()); rec.Code != 401 {
+		t.Errorf("unknown path without token: %d", rec.Code)
 	}
 	if rec := e.do("GET", "/api/v1/nope", nil); rec.Code != 404 {
-		t.Errorf("unknown path with cookie: %d", rec.Code)
+		t.Errorf("unknown path with token: %d", rec.Code)
 	}
-	// The token itself in a header or query is not a credential.
-	if rec := e.do("GET", "/api/v1/info?token="+e.srv.token, nil, withoutCookie()); rec.Code != 401 {
-		t.Errorf("token in query: %d", rec.Code)
+	// The right bearer works, whatever the case of the scheme; a cookie sent
+	// next to it is ignored, not rejected.
+	if rec := e.do("GET", "/api/v1/info", nil, withHeader("Authorization", "bearer "+tok)); rec.Code != 200 {
+		t.Errorf("lowercase scheme: %d", rec.Code)
 	}
-	if rec := e.do("GET", "/api/v1/info", nil, withoutCookie(), withHeader("Authorization", "Bearer "+e.srv.token)); rec.Code != 401 {
-		t.Errorf("token in header: %d", rec.Code)
+	if rec := e.do("GET", "/api/v1/info", nil, withHeader("Cookie", "a=b")); rec.Code != 200 {
+		t.Errorf("unrelated cookie: %d", rec.Code)
 	}
 }
 
@@ -433,7 +444,7 @@ func TestSecurityHeadersOnEveryResponse(t *testing.T) {
 	}{
 		{"api ok", "GET", "/api/v1/info", nil, nil},
 		{"api list", "GET", "/api/v1/outline", nil, nil},
-		{"api 401", "GET", "/api/v1/info", []opt{withoutCookie()}, nil},
+		{"api 401", "GET", "/api/v1/info", []opt{withoutAuth()}, nil},
 		{"api 404", "GET", "/api/v1/nope", nil, nil},
 		{"api 405", "PUT", "/api/v1/sections", nil, map[string]any{}},
 		{"api 400", "GET", "/api/v1/sections/BAD", nil, nil},

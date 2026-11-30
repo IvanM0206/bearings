@@ -136,7 +136,7 @@ type opt func(*http.Request)
 func withHost(h string) opt         { return func(r *http.Request) { r.Host = h } }
 func withHeader(k, v string) opt    { return func(r *http.Request) { r.Header.Set(k, v) } }
 func withoutHeader(k string) opt    { return func(r *http.Request) { r.Header.Del(k) } }
-func withoutCookie() opt            { return withoutHeader("Cookie") }
+func withoutAuth() opt              { return withoutHeader("Authorization") }
 func withAccept(a string) opt       { return withHeader("Accept", a) }
 func withType(ct string) opt        { return withHeader("Content-Type", ct) }
 func withContentLength(n int64) opt { return func(r *http.Request) { r.ContentLength = n } }
@@ -159,7 +159,7 @@ func (e *testEnv) newReq(method, target string, body any, opts ...opt) *http.Req
 	}
 	r := httptest.NewRequest(method, target, rd)
 	r.Host = e.host()
-	r.AddCookie(&http.Cookie{Name: e.srv.cookie, Value: e.srv.token}) //nolint:gosec // G124: test request cookie
+	r.Header.Set("Authorization", "Bearer "+e.srv.token)
 	if rd != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}

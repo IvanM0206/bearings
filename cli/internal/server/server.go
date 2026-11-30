@@ -60,7 +60,6 @@ type Server struct {
 	token    string
 	hosts    map[string]bool
 	origins  map[string]bool
-	cookie   string
 	routes   []route
 	writeMu  sync.Mutex // serializes every write request
 }
@@ -102,9 +101,6 @@ func New(ln net.Listener, cfg Config) (*Server, error) {
 		token:   base64.RawURLEncoding.EncodeToString(raw),
 		hosts:   map[string]bool{"127.0.0.1:" + port: true, "localhost:" + port: true},
 		origins: map[string]bool{"http://127.0.0.1:" + port: true, "http://localhost:" + port: true},
-		// Cookies are not isolated by port, so the port is part of the name:
-		// two instances on the same host do not overwrite each other.
-		cookie: "bearings_session_" + port,
 	}
 	s.routes = s.buildRoutes()
 	return s, nil
@@ -117,7 +113,8 @@ func (s *Server) Port() int { return s.port }
 func (s *Server) BaseURL() string { return "http://" + Host + ":" + strconv.Itoa(s.port) }
 
 // URL returns the address to give to the person: it carries the token, which
-// is exchanged for a session cookie and removed from the address bar.
+// is moved into the URL fragment by /auth and then out of the address bar
+// by the page, which sends it as a bearer token.
 func (s *Server) URL() string { return s.BaseURL() + "/auth?token=" + s.token }
 
 // ReadOnly reports whether writes are disabled.

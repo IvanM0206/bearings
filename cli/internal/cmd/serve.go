@@ -36,7 +36,7 @@ func (a *app) newServe() *cobra.Command {
 }
 
 // runServe starts the local web server and blocks until it is interrupted.
-// The address (with the one-time token) goes to stdout; every other message
+// The address (with the per-run token) goes to stdout; every other message
 // goes to stderr.
 func (a *app) runServe(ctx context.Context, portArg string, readOnly, noOpen bool) error {
 	port := 0 // empty: let the system pick a free port

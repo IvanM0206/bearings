@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
-	"net/http/cookiejar"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"strconv"
@@ -73,45 +73,31 @@ func TestTokenFlow(t *testing.T) {
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
-	if loc := resp.Header.Get("Location"); loc != "/" {
-		t.Errorf("Location %q: the token must not stay in the URL", loc)
-	}
-	cs := resp.cookies
-	if len(cs) != 1 {
-		t.Fatalf("cookies: %v", cs)
-	}
-	ck := cs[0]
-	if ck.Name != "bearings_session_"+strconv.Itoa(e.port) {
-		t.Errorf("cookie name %q lacks the port", ck.Name)
-	}
-	if !ck.HttpOnly || ck.SameSite != http.SameSiteStrictMode || ck.Path != "/" {
-		t.Errorf("cookie attributes: %+v", ck)
-	}
-	if !ck.Expires.IsZero() || ck.MaxAge != 0 {
-		t.Errorf("cookie is not a session cookie: %+v", ck)
-	}
-	if !strings.Contains(resp.Header.Get("Set-Cookie"), "SameSite=Strict") || !strings.Contains(resp.Header.Get("Set-Cookie"), "HttpOnly") {
-		t.Errorf("Set-Cookie %q", resp.Header.Get("Set-Cookie"))
+	if loc := resp.Header.Get("Location"); loc != "/#token="+e.srv.token {
+		t.Errorf("Location %q", loc)
 	}
 	if resp.Header.Get("Cache-Control") != "no-store" {
 		t.Error("the auth response must not be cached")
 	}
-	if ck.Domain != "" {
-		t.Errorf("cookie has a Domain: %q", ck.Domain)
+	if resp.Header.Get("Referrer-Policy") != "no-referrer" {
+		t.Error("the auth response must send no Referer")
+	}
+	if len(resp.cookies) != 0 || resp.Header.Get("Set-Cookie") != "" {
+		t.Errorf("cookie set: %v", resp.cookies)
 	}
 
-	// The cookie opens the API; without it the API is closed.
+	// The API is closed without the bearer and open with it.
 	if resp := get("/api/v1/info"); resp.StatusCode != 401 {
-		t.Errorf("no cookie: %d", resp.StatusCode)
+		t.Errorf("no bearer: %d", resp.StatusCode)
 	}
 	req, _ := http.NewRequest("GET", base+"/api/v1/info", nil)
-	req.AddCookie(ck)
+	req.Header.Set("Authorization", "Bearer "+e.srv.token)
 	resp2, err := c.Do(req)
 	must(t, err)
 	body, _ := io.ReadAll(resp2.Body)
 	_ = resp2.Body.Close()
 	if resp2.StatusCode != 200 || !strings.Contains(string(body), "Example role") {
-		t.Errorf("with cookie: %d %s", resp2.StatusCode, body)
+		t.Errorf("with bearer: %d %s", resp2.StatusCode, body)
 	}
 
 	// POST to /auth is refused.
@@ -123,14 +109,13 @@ func TestTokenFlow(t *testing.T) {
 	}
 }
 
-// Following the redirect with a cookie jar, as a browser does, ends on the
-// page without the token and with a working session.
+// Following the redirect as a browser does ends on the page; the token
+// then authorizes the API through the Authorization header only. Mutations
+// still need the origin.
 func TestBrowserLikeSession(t *testing.T) {
 	e := newEnv(t, false)
 	_, _, _ = e.start(t)
-	jar, err := cookiejar.New(nil)
-	must(t, err)
-	c := &http.Client{Jar: jar, Timeout: 5 * time.Second}
+	c := &http.Client{Timeout: 5 * time.Second}
 	resp, err := c.Get(e.srv.URL())
 	must(t, err)
 	body, _ := io.ReadAll(resp.Body)
@@ -141,32 +126,39 @@ func TestBrowserLikeSession(t *testing.T) {
 	if !strings.Contains(string(body), "Bearings") {
 		t.Errorf("body %q", body)
 	}
-	resp, err = c.Get(e.srv.BaseURL() + "/api/v1/info")
-	must(t, err)
-	_ = resp.Body.Close()
-	if resp.StatusCode != 200 {
-		t.Errorf("API after sign-in: %d", resp.StatusCode)
+	do := func(method, target, bodyText string, h map[string]string) int {
+		t.Helper()
+		var rd io.Reader
+		if bodyText != "" {
+			rd = strings.NewReader(bodyText)
+		}
+		req, _ := http.NewRequest(method, e.srv.BaseURL()+target, rd)
+		for k, v := range h {
+			req.Header.Set(k, v)
+		}
+		resp, err := c.Do(req)
+		must(t, err)
+		_ = resp.Body.Close()
+		return resp.StatusCode
 	}
-	// A mutation through the real server needs the origin too.
-	req, _ := http.NewRequest("POST", e.srv.BaseURL()+"/api/v1/sections", strings.NewReader(`{"title":"Real"}`))
-	req.Header.Set("Content-Type", "application/json")
-	resp, err = c.Do(req)
-	must(t, err)
-	_ = resp.Body.Close()
-	if resp.StatusCode != 403 {
-		t.Errorf("mutation without Origin: %d", resp.StatusCode)
+	bearer := map[string]string{"Authorization": "Bearer " + e.srv.token}
+	if got := do("GET", "/api/v1/info", "", nil); got != 401 {
+		t.Errorf("API without bearer: %d", got)
 	}
-	req, _ = http.NewRequest("POST", e.srv.BaseURL()+"/api/v1/sections", strings.NewReader(`{"title":"Real"}`))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Origin", e.origin())
-	resp, err = c.Do(req)
-	must(t, err)
-	_ = resp.Body.Close()
-	if resp.StatusCode != 201 {
-		t.Errorf("mutation with Origin: %d", resp.StatusCode)
+	if got := do("GET", "/api/v1/info", "", bearer); got != 200 {
+		t.Errorf("API with bearer: %d", got)
+	}
+	post := map[string]string{"Authorization": "Bearer " + e.srv.token, "Content-Type": "application/json"}
+	if got := do("POST", "/api/v1/sections", `{"title":"Real"}`, post); got != 403 {
+		t.Errorf("mutation without Origin: %d", got)
+	}
+	post["Origin"] = e.origin()
+	if got := do("POST", "/api/v1/sections", `{"title":"Real"}`, post); got != 201 {
+		t.Errorf("mutation with Origin: %d", got)
 	}
 	// A request to the real listener with a foreign Host is refused.
-	req, _ = http.NewRequest("GET", e.srv.BaseURL()+"/api/v1/info", nil)
+	req, _ := http.NewRequest("GET", e.srv.BaseURL()+"/api/v1/info", nil)
+	req.Header.Set("Authorization", "Bearer "+e.srv.token)
 	req.Host = "evil.example"
 	resp, err = c.Do(req)
 	must(t, err)
@@ -176,18 +168,45 @@ func TestBrowserLikeSession(t *testing.T) {
 	}
 }
 
-func TestTwoInstancesHaveDifferentCookies(t *testing.T) {
-	a, b := newEnv(t, false), newEnv(t, false)
-	if a.srv.cookie == b.srv.cookie {
-		t.Errorf("both use %q", a.srv.cookie)
+// The token appears in exactly one place of any response: the Location of
+// a successful /auth. No response sets a cookie, on any route.
+func TestTokenNeverLeaksAndNoCookies(t *testing.T) {
+	e := newEnv(t, false)
+	check := func(name string, rec *httptest.ResponseRecorder, mayCarryToken bool) {
+		t.Helper()
+		if rec.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s: Set-Cookie %q", name, rec.Header().Get("Set-Cookie"))
+		}
+		for k, vs := range rec.Header() {
+			for _, v := range vs {
+				if strings.Contains(v, e.srv.token) && (!mayCarryToken || k != "Location") {
+					t.Errorf("%s: token in header %s", name, k)
+				}
+			}
+		}
+		if strings.Contains(rec.Body.String(), e.srv.token) {
+			t.Errorf("%s: token in body", name)
+		}
 	}
-	// With the same fixed random source the tokens match, but a cookie of
-	// one is never read as a session of the other.
-	r := a.newReq("GET", "/api/v1/info", nil)
-	r.Header.Del("Cookie")
-	r.AddCookie(&http.Cookie{Name: b.srv.cookie, Value: a.srv.token}) //nolint:gosec // G124: test request cookie
-	if rec := a.serve(r); rec.Code != 401 {
-		t.Errorf("foreign cookie accepted: %d", rec.Code)
+	for _, rt := range e.srv.routes {
+		path := concrete(rt.pattern)
+		check(rt.method+" "+path, e.do(rt.method, path, map[string]any{}), false)
+		check(rt.method+" "+path+" unauthenticated", e.do(rt.method, path, map[string]any{}, withoutAuth()), false)
+	}
+	for _, p := range []string{"/", "/index.html", "/nothing.js", "/api/v1/nope", "/api"} {
+		check(p, e.do("GET", p, nil), false)
+		check(p+" unauthenticated", e.do("GET", p, nil, withoutAuth()), false)
+	}
+	for _, q := range []string{"", "?token=wrong", "?t=" + e.srv.token} {
+		check("/auth"+q+" refused", e.do("GET", "/auth"+q, nil, withoutAuth()), false)
+	}
+	rec := e.do("GET", "/auth?token="+e.srv.token, nil, withoutAuth())
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("auth: %d", rec.Code)
+	}
+	check("/auth", rec, true)
+	if rec.Body.Len() != 0 {
+		t.Errorf("auth body %q", rec.Body.String())
 	}
 }
 

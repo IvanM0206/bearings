@@ -61,9 +61,9 @@ func TestStatic(t *testing.T) {
 			}
 		})
 	}
-	// Static files carry no notebook data, so they do not need the cookie.
-	if rec := e.do("GET", "/", nil, withoutCookie()); rec.Code != 200 {
-		t.Errorf("index without cookie: %d", rec.Code)
+	// Static files carry no notebook data, so they do not need the token.
+	if rec := e.do("GET", "/", nil, withoutAuth()); rec.Code != 200 {
+		t.Errorf("index without token: %d", rec.Code)
 	}
 	if strings.Contains(index, "Example role") {
 		t.Error("index.html holds notebook data")

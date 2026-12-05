@@ -44,6 +44,7 @@ objects as the read commands (`<topic>` is the `show` topic object,
 | `log` | `{"entry": <entry>}` |
 | `section add`, `section rename` | `{"section": <section>}` |
 | `section mv` | `{"section": <section>, "moved": bool, "order": [slug]}` (`moved` is false when the section was already first or last) |
+| `notebook rm` | `{"deleted": {"path", "sections", "topics", "journal_entries", "folder_removed": bool}, "kept": [path], "kept_count"}` (`kept` lists at most 20 paths, relative to the notebook, that are not notebook files and were left in place; `folder_removed` is false when there were any) |
 | `section rm` | `{"deleted": {"section", "topics", "journal_entries_unlinked"}}` (refuses with exit 3, notebook invalid, if the section directory holds anything but valid topics; the error lists the file names) |
 | `topic add`, `topic edit` | `{"topic": <topic>}` (`topic add` creates a `role` topic unless `--type personal` is given) |
 | `topic mv` | `{"topic": <topic>, "moved": bool, "order": [ref]}` (`order` lists the topics of the topic's section, after the move) |
@@ -54,7 +55,7 @@ objects as the read commands (`<topic>` is the `show` topic object,
 | `export <file>` | `{"path", "role_only": bool, "name", "sections", "topics", "journal_entries", "files"}` (`path` is absolute; `files` counts the archive entries) |
 | `import <file>` | `{"path", "name", "sections", "topics", "journal_entries"}` (`path` is the new notebook, absolute) |
 
-Commands that delete data (`section rm`, `topic rm`, `topic edit
+Commands that delete data (`notebook rm`, `section rm`, `topic rm`, `topic edit
 --remove-resource`), and `import`, ask for confirmation on a terminal. Without a terminal
 they exit with code 2 unless `--yes` is given; the question goes to stderr,
 so `--json` output stays clean.

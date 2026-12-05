@@ -40,6 +40,7 @@ func (a *app) newRoot() *cobra.Command {
 		a.newInit(),
 		a.newLog(),
 		a.newEdit(),
+		a.newNotebook(),
 		a.newSection(),
 		a.newTopic(),
 		a.newAdvance(),

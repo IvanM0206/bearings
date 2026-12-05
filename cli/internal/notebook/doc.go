@@ -13,6 +13,8 @@
 // ([Notebook.RolePath]), progress ([Notebook.Progress]) and full-text
 // search ([Notebook.Search]), and to the matching create, update, move and
 // delete operations.
+// [Notebook.PlanDelete] and [Notebook.Delete] remove a whole notebook,
+// keeping any file that is not part of the format.
 //
 // Every value is read from disk on each call. Values returned by the read
 // methods carry a [Version]; update methods take the value back and refuse

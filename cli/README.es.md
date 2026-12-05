@@ -132,6 +132,7 @@ está definido, cuando `TERM=dumb`, o cuando la salida no es una terminal.
 | `section mv <sección> --up\|--down` | Mueve una sección en el orden. | `bearings section mv clientes --up` |
 | `section rm <sección> [--yes]` | Elimina una sección y sus temas. Las entradas de bitácora conservan su texto pero pierden el vínculo. | `bearings section rm clientes --yes` |
 | `section ls` | Igual que `bearings ls`. | `bearings section ls` |
+| `notebook rm [--yes]` | Elimina todo el cuaderno: configuración, secciones, temas y bitácora. Solo se eliminan archivos del cuaderno; cualquier otra cosa en la carpeta (como `.git`) se conserva. Se niega con una carpeta que no es un cuaderno, con la raíz de una unidad y con un cuaderno que contiene tu carpeta personal. En una terminal se confirma escribiendo el nombre de la carpeta. Exporta antes si puedes llegar a necesitarlo. | `bearings notebook rm --notebook ~/rol-anterior` |
 
 ### Temas
 
@@ -247,8 +248,9 @@ de error y cómo se construye la interfaz están en la versión en inglés).
 
 ## Confirmación y scripts
 
-Los comandos que eliminan datos (`section rm`, `topic rm`, `topic edit
---remove-resource`) y `import` piden confirmación en una terminal. Sin terminal,
+Los comandos que eliminan datos (`notebook rm`, `section rm`, `topic rm`, `topic edit
+--remove-resource`) y `import` piden confirmación en una terminal
+(`notebook rm` pide escribir el nombre de la carpeta del cuaderno). Sin terminal,
 terminan con código de salida 2, salvo que se dé `--yes` (`-y`), así que un
 script debe decirlo a propósito.
 

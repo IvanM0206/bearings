@@ -53,6 +53,7 @@ export const links = {
   },
   entry: (id: string) => `#/journal/${enc(id)}`,
   path: () => '#/path',
+  personal: () => '#/personal',
   search: (q?: string) => (q ? `#/search?q=${enc(q)}` : '#/search'),
 };
 

@@ -37,7 +37,7 @@ existe) y unos 64 KiB de JSON.
 | Herramienta | Entradas | Devuelve |
 |---|---|---|
 | `list_sections` | `cursor`, `limit` | Las secciones en orden: slug, título, orden y descripción. |
-| `list_topics` | `section`, `status` (`pending`, `in-progress`, `mastered`), `type` (`role`, `personal`), `cursor`, `limit` | Temas sin notas: referencia, título, estado, tipo, si es sugerido y cantidad de recursos. |
+| `list_topics` | `section`, `status` (`pending`, `in-progress`, `mastered`), `type` (`role`, `personal`), `cursor`, `limit` | Temas sin notas: referencia, título, estado, tipo, si es sugerido y cantidad de recursos. Con `type: personal`, lo que se quiere aprender fuera del rol. |
 | `get_topic` | `topic` (obligatorio), `notes_offset` | Un tema con sus recursos y notas. Las notas largas llegan en partes de unos 64 KiB: si `notes_truncated` es true, vuelve a llamar con `notes_offset` = `notes_next_offset`. |
 | `search` | `query` (obligatorio, de 1 a 200 caracteres), `cursor`, `limit` | Coincidencias en títulos y textos de secciones, temas y bitácora, sin distinguir mayúsculas ni acentos, con un fragmento de una línea. |
 | `list_journal` | `from`, `to` (inclusive, `YYYY-MM-DD`), `section`, `cursor`, `limit` | Entradas de la bitácora, de la más nueva a la más antigua. Los textos de más de 8 KiB se recortan (`body_truncated`). |

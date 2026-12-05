@@ -11,17 +11,18 @@ import (
 )
 
 func (a *app) newPath() *cobra.Command {
-	var md bool
+	var md, personal bool
 	c := &cobra.Command{
 		Use:   "path",
 		Short: a.t("cmd.path.short"),
 		Long:  a.t("cmd.path.long"),
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
-			return a.wrap(a.runPath(md))
+			return a.wrap(a.runPath(md, personal))
 		},
 	}
 	c.Flags().BoolVar(&md, "md", false, a.t("flag.md"))
+	c.Flags().BoolVar(&personal, "personal", false, a.t("flag.personal"))
 	return c
 }
 
@@ -42,15 +43,23 @@ type pathJSON struct {
 	Steps    []stepJSON `json:"steps"`
 }
 
-func (a *app) runPath(md bool) error {
+func (a *app) runPath(md, personal bool) error {
 	if md && a.jsonOut {
 		return a.usagef("err.md_json")
+	}
+	// The Markdown guide is meant to be shared with whoever takes the role
+	// next; personal topics stay private, so there is no guide for them.
+	if md && personal {
+		return a.usagef("err.md_personal")
 	}
 	nb, cfg, err := a.open()
 	if err != nil {
 		return err
 	}
 	steps, err := nb.RolePath()
+	if personal {
+		steps, err = nb.PersonalPath()
+	}
 	if err != nil {
 		return err
 	}
@@ -72,10 +81,14 @@ func (a *app) runPath(md bool) error {
 	}
 
 	p := a.out()
-	p.println(a.style.Bold(a.t("path.title", res.Mastered, res.Total)))
+	title, empty := "path.title", "path.empty"
+	if personal {
+		title, empty = "path.personal.title", "path.personal.empty"
+	}
+	p.println(a.style.Bold(a.t(title, res.Mastered, res.Total)))
 	if len(steps) == 0 {
 		p.println("")
-		p.println(a.t("path.empty"))
+		p.println(a.t(empty))
 		return p.err
 	}
 	numW := len(strconv.Itoa(len(steps)))

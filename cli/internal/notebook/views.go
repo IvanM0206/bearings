@@ -18,6 +18,17 @@ type RoleStep struct {
 // RolePath returns every topic of type role: sections in section order,
 // topics in topic order, numbered from 1.
 func (nb *Notebook) RolePath() ([]RoleStep, error) {
+	return nb.pathOf(TypeRole)
+}
+
+// PersonalPath returns every topic of type personal (learning outside the
+// role), in the same order and numbering as [Notebook.RolePath]. It is a
+// view only: it never becomes part of the role path.
+func (nb *Notebook) PersonalPath() ([]RoleStep, error) {
+	return nb.pathOf(TypePersonal)
+}
+
+func (nb *Notebook) pathOf(typ TopicType) ([]RoleStep, error) {
 	outline, err := nb.Outline()
 	if err != nil {
 		return nil, err
@@ -25,7 +36,7 @@ func (nb *Notebook) RolePath() ([]RoleStep, error) {
 	var out []RoleStep
 	for _, st := range outline {
 		for _, t := range st.Topics {
-			if t.Type == TypeRole {
+			if t.Type == typ {
 				out = append(out, RoleStep{Step: len(out) + 1, SectionTitle: st.Section.Title, Topic: t})
 			}
 		}

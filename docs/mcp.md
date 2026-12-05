@@ -34,7 +34,7 @@ with `cursor` set to it. Pages hold at most 100 items (default 50, set with
 | Tool | Inputs | Returns |
 |---|---|---|
 | `list_sections` | `cursor`, `limit` | Sections in order: slug, title, order, description. |
-| `list_topics` | `section`, `status` (`pending`, `in-progress`, `mastered`), `type` (`role`, `personal`), `cursor`, `limit` | Topics without notes: reference, title, status, type, suggested, number of resources. |
+| `list_topics` | `section`, `status` (`pending`, `in-progress`, `mastered`), `type` (`role`, `personal`), `cursor`, `limit` | Topics without notes: reference, title, status, type, suggested, number of resources. With `type: personal`, the things to learn outside the role. |
 | `get_topic` | `topic` (required), `notes_offset` | One topic with its resources and notes. Long notes come in chunks of about 64 KiB: when `notes_truncated` is true, call again with `notes_offset` = `notes_next_offset`. |
 | `search` | `query` (required, 1–200 characters), `cursor`, `limit` | Matches in section, topic and journal titles and text, ignoring case and accents, with a one-line snippet. |
 | `list_journal` | `from`, `to` (inclusive, `YYYY-MM-DD`), `section`, `cursor`, `limit` | Journal entries, newest first. Bodies over 8 KiB are cut (`body_truncated`). |

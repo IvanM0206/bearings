@@ -60,7 +60,7 @@ func init() {
 		"cmd.progress.short":       "Muestra el avance por sección",
 		"cmd.progress.long":        "Muestra, para cada sección y para todo el cuaderno, cuántos temas están dominados.",
 		"cmd.path.short":           "Muestra la ruta del rol",
-		"cmd.path.long":            "Muestra la ruta del rol: todos los temas de tipo role, en orden, numerados a través de las secciones, con una marca de verificación en los dominados. Con --md, imprime una guía en Markdown que se puede compartir: solo tiene temas del rol, sus notas y recursos, y nada de progreso personal.",
+		"cmd.path.long":            "Muestra la ruta del rol: todos los temas de tipo role, en orden, numerados a través de las secciones, con una marca de verificación en los dominados. Con --md, imprime una guía en Markdown que se puede compartir: solo tiene temas del rol, sus notas y recursos, y nada de progreso personal. Con --personal, muestra en cambio los temas de tipo personal: lo que quieres aprender fuera del rol, en el mismo cuaderno.",
 
 		"cmd.export.short": "Guarda el cuaderno como archivo ZIP",
 		"cmd.export.long":  "Escribe el cuaderno en un archivo ZIP que pueden leer 'bearings import' y la aplicación web. Solo entran los archivos propios del cuaderno (bearings.yaml, las secciones y la bitácora), cada uno revisado antes; lo demás del directorio, como .git, queda afuera. El mismo cuaderno siempre da el mismo archivo. Con --role-only, el archivo deja afuera la bitácora y los temas personales, y marca cada tema restante como pendiente y sugerido (se conservan las notas, los recursos, los títulos y el orden), así puede compartirse como guía o plantilla para quien ocupe el rol después. Un archivo existente solo se reemplaza con --force, y el archivo no puede escribirse dentro del cuaderno.",
@@ -89,6 +89,7 @@ func init() {
 		"flag.to":            "solo entradas hasta esta fecha, YYYY-MM-DD",
 		"flag.section":       "solo entradas vinculadas a esta sección",
 		"flag.md":            "imprime una guía en Markdown que se puede compartir",
+		"flag.personal":      "muestra en cambio el aprendizaje fuera del rol (temas de tipo personal)",
 
 		"flag.template":       "parte de esta plantilla integrada (ver --list-templates)",
 		"flag.name":           "nombre visible del cuaderno (de 1 a 80 caracteres)",
@@ -232,6 +233,8 @@ func init() {
 		"path.md.title":        "Ruta del rol: %s",
 		"path.md.default_name": "Cuaderno de Bearings",
 		"path.md.resources":    "Recursos",
+		"path.personal.title":  "Fuera del rol (%d de %d dominados)",
+		"path.personal.empty":  "Todavía no hay nada para aprender fuera del rol. Los temas de tipo personal aparecen aquí.",
 
 		// Errors and warnings.
 		"err.usage_hint":           "Ejecuta 'bearings --help' para ver el uso.",
@@ -258,6 +261,7 @@ func init() {
 		"err.bad_date":             "fecha no válida para %s: %q (usa YYYY-MM-DD, una fecha real a partir del 1970-01-01)",
 		"err.date_range":           "--from no debe ser posterior a --to",
 		"err.md_json":              "--md y --json no se pueden usar juntos",
+		"err.md_personal":          "--md y --personal no se pueden usar juntos: la guía en Markdown solo tiene la ruta del rol",
 		"warn.skipped":             "advertencia: se omitió %s (%s)",
 
 		"confirm.suffix":               "[s/N]",

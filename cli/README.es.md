@@ -85,6 +85,9 @@ ls` las muestra).
   a un tema.
 - **Ruta del rol**: todos los temas `role`, en orden, numerados a través de las
   secciones.
+- **Fuera del rol**: todos los temas `personal`, en el mismo orden: lo que
+  quieres aprender fuera del rol, en el mismo cuaderno
+  (`bearings path --personal`).
 
 ## Dónde está el cuaderno
 
@@ -155,7 +158,7 @@ está definido, cuando `TERM=dumb`, o cuando la salida no es una terminal.
 | `search <consulta> [--limit n]` | Búsqueda sin distinguir mayúsculas (ignora acentos) en secciones, temas, recursos y la bitácora. | `bearings search backtesting --limit 10` |
 | `journal [--from] [--to] [-s sección] [--limit n]` | Entradas de bitácora, de la más reciente a la más antigua, agrupadas por fecha. Las fechas son `YYYY-MM-DD`, ambos límites incluidos. | `bearings journal --from 2026-01-01 --section tecnico` |
 | `progress` | Temas dominados por sección y en total, además de los temas sugeridos aún sin revisar. | `bearings progress` |
-| `path [--md]` | La ruta del rol. `--md` imprime una guía en Markdown con los temas del rol, sus notas y recursos, y sin progreso personal. | `bearings path --md > guia-del-rol.md` |
+| `path [--md] [--personal]` | La ruta del rol. `--md` imprime una guía en Markdown con los temas del rol, sus notas y recursos, y sin progreso personal. `--personal` muestra en cambio el aprendizaje fuera del rol (temas de tipo `personal`). | `bearings path --md > guia-del-rol.md` |
 
 `path --md` escribe las notas como código Markdown. El HTML sin procesar que
 aparezca en las notas no se escapa ahí, así que revisa la guía, o muéstrala con

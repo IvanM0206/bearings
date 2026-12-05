@@ -60,7 +60,7 @@ func init() {
 		"cmd.progress.short":       "Show progress per section",
 		"cmd.progress.long":        "Shows, for every section and for the whole notebook, how many topics are mastered.",
 		"cmd.path.short":           "Show the role path",
-		"cmd.path.long":            "Shows the role path: all topics of type role, in order, numbered across sections, with a check mark on mastered ones. With --md, prints a Markdown guide that can be shared: it has only role topics, their notes and resources, and no personal progress.",
+		"cmd.path.long":            "Shows the role path: all topics of type role, in order, numbered across sections, with a check mark on mastered ones. With --md, prints a Markdown guide that can be shared: it has only role topics, their notes and resources, and no personal progress. With --personal, shows instead the topics of type personal: what you want to learn outside the role, kept in the same notebook.",
 
 		"cmd.export.short": "Save the notebook as a ZIP archive",
 		"cmd.export.long":  "Writes the notebook to a ZIP archive that 'bearings import' (and the web app) can read. Only the notebook's own files go in (bearings.yaml, sections and journal), each checked first; anything else in the directory, such as .git, is left out. The same notebook always gives the same archive. With --role-only the archive leaves out the journal and personal topics and marks every remaining topic as pending and suggested (notes, resources, titles and order are kept), so it can be shared as a guide or template for whoever takes the role next. An existing file is only replaced with --force, and the archive cannot be written inside the notebook.",
@@ -89,6 +89,7 @@ func init() {
 		"flag.to":            "only entries up to this date, YYYY-MM-DD",
 		"flag.section":       "only entries linked to this section",
 		"flag.md":            "print a Markdown guide that can be shared",
+		"flag.personal":      "show learning outside the role (topics of type personal) instead",
 
 		"flag.template":       "start from this built-in template (see --list-templates)",
 		"flag.name":           "display name of the notebook (1 to 80 characters)",
@@ -232,6 +233,8 @@ func init() {
 		"path.md.title":        "Role path: %s",
 		"path.md.default_name": "Bearings notebook",
 		"path.md.resources":    "Resources",
+		"path.personal.title":  "Beyond the role (%d of %d mastered)",
+		"path.personal.empty":  "Nothing to learn outside the role yet. Topics of type personal appear here.",
 
 		// Errors and warnings.
 		"err.usage_hint":           "Run 'bearings --help' for usage.",
@@ -258,6 +261,7 @@ func init() {
 		"err.bad_date":             "invalid date for %s: %q (use YYYY-MM-DD, a real date from 1970-01-01)",
 		"err.date_range":           "--from must not be after --to",
 		"err.md_json":              "--md and --json cannot be used together",
+		"err.md_personal":          "--md and --personal cannot be used together: the Markdown guide only has the role path",
 		"warn.skipped":             "warning: skipped %s (%s)",
 
 		"confirm.suffix":               "[y/N]",

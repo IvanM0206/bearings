@@ -1015,11 +1015,16 @@ fieldset:disabled .seg-radio-item span {
 /* ---- Lists ------------------------------------------------------------- */
 
 .topic-row h2,
+.topic-row h3,
 .section-card h2,
 .hit h2,
 .step-card h2 {
   font-size: 1.2rem;
   margin-bottom: 0.35rem;
+}
+
+.topic-row h3 {
+  margin-top: 0;
 }
 
 .day {

@@ -522,6 +522,48 @@ Team
 	}
 }
 
+func TestPathPersonal(t *testing.T) {
+	dir := newFixture(t)
+	r := run(t, dir, "path", "--personal")
+	wantOK(t, r)
+	want := `Beyond the role (0 of 1 mastered)
+
+Technical
+    1. My private shortcuts  (pending)
+`
+	if r.stdout != want {
+		t.Errorf("got\n%s\nwant\n%s", r.stdout, want)
+	}
+	for _, role := range []string{"Backtesting", "Team rituals"} {
+		if strings.Contains(r.stdout, role) {
+			t.Errorf("role topic %q must not be outside the role", role)
+		}
+	}
+
+	j := decode(t, run(t, dir, "path", "--personal", "--json").stdout)
+	if j["total"] != 1.0 || j["mastered"] != 0.0 {
+		t.Fatalf("%v", j)
+	}
+	st := j["steps"].([]any)[0].(map[string]any)
+	if st["ref"] != "technical/scratch" || st["step"] != 1.0 || st["suggested"] != true {
+		t.Errorf("%v", st)
+	}
+
+	// The shareable guide never carries personal topics.
+	wantFail(t, run(t, dir, "path", "--md", "--personal"), ExitUsage, "cannot be used together")
+}
+
+func TestPathPersonalEmpty(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "nb")
+	_, err := notebook.Init(dir, notebook.Config{Format: 1}, nil)
+	must(t, err)
+	r := run(t, dir, "path", "--personal")
+	wantOK(t, r)
+	if !strings.Contains(r.stdout, "Beyond the role (0 of 0 mastered)") || !strings.Contains(r.stdout, "Nothing to learn outside the role yet") {
+		t.Errorf("%q", r.stdout)
+	}
+}
+
 func TestPathNumbersAlignPastNine(t *testing.T) {
 	dir := newFixture(t)
 	nb, err := notebook.Open(dir, nil)

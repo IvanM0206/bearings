@@ -76,6 +76,9 @@ part of the program and are never downloaded.
   out of the role path and of shared guides).
 - **Journal entry**: a dated note. It can be linked to a section or a topic.
 - **Role path**: all `role` topics, in order, numbered across sections.
+- **Beyond the role**: all `personal` topics, in the same order: what you
+  want to learn outside the role, kept in the same notebook
+  (`bearings path --personal`).
 
 ## Where the notebook is
 
@@ -148,7 +151,7 @@ when the output is not a terminal.
 | `search <query> [--limit n]` | Case-insensitive search (accents ignored) in sections, topics, resources and the journal. | `bearings search backtesting --limit 10` |
 | `journal [--from] [--to] [-s section] [--limit n]` | Journal entries, newest first, grouped by date. Dates are `YYYY-MM-DD`, both bounds inclusive. | `bearings journal --from 2026-01-01 --section technical` |
 | `progress` | Mastered topics per section and for the whole notebook, plus suggested topics not reviewed yet. | `bearings progress` |
-| `path [--md]` | The role path. `--md` prints a Markdown guide with the role topics, their notes and resources, and no personal progress. | `bearings path --md > role-guide.md` |
+| `path [--md] [--personal]` | The role path. `--md` prints a Markdown guide with the role topics, their notes and resources, and no personal progress. `--personal` shows learning outside the role instead (topics of type `personal`). | `bearings path --md > role-guide.md` |
 
 `path --md` writes the notes as Markdown source. Raw HTML in the notes is not
 escaped there, so review the guide, or render it with a viewer that disables

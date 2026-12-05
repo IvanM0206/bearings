@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { icon: 'sections', href: links.sections(), label: 'nav.sections', active: (f) => f === 'sections' || f === 'topics' },
   { icon: 'journal', href: links.journal(), label: 'nav.journal', active: (f) => f === 'journal' },
   { icon: 'path', href: links.path(), label: 'nav.path', short: 'nav.pathShort', active: (f) => f === 'path' },
+  { icon: 'personal', href: links.personal(), label: 'nav.personal', short: 'nav.personalShort', active: (f) => f === 'personal' },
   { icon: 'search', href: links.search(), label: 'nav.search', active: (f) => f === 'search' },
 ];
 

@@ -12,6 +12,7 @@ import { EntryPage } from './pages/EntryPage';
 import { HomePage } from './pages/HomePage';
 import { JournalPage } from './pages/JournalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PersonalPage } from './pages/PersonalPage';
 import { RolePathPage } from './pages/RolePathPage';
 import { SearchPage } from './pages/SearchPage';
 import { SectionPage } from './pages/SectionPage';
@@ -28,6 +29,7 @@ function renderRoute(route: Route) {
   if (a === 'journal' && n === 1) return <JournalPage query={route.query} />;
   if (a === 'journal' && n === 2 && b) return <EntryPage id={b} />;
   if (a === 'path' && n === 1) return <RolePathPage />;
+  if (a === 'personal' && n === 1) return <PersonalPage />;
   if (a === 'search' && n === 1) return <SearchPage query={route.query} />;
   return <NotFoundPage />;
 }

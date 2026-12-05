@@ -250,6 +250,10 @@ func TestRolePathOrdering(t *testing.T) {
 	if strings.Join(got, ",") != "b/x,c/v,a/y,a/z" {
 		t.Fatal(got)
 	}
+	personal := must[[]RoleStep](t)(nb.PersonalPath())
+	if len(personal) != 1 || personal[0].Topic.Ref().String() != "b/w" || personal[0].Step != 1 || personal[0].SectionTitle != "B" {
+		t.Fatalf("%+v", personal)
+	}
 }
 
 func TestJournal(t *testing.T) {

@@ -173,7 +173,7 @@ func (h *server) addReadTools(s *mcp.Server) {
 		InputSchema: inputSchema[listTopicsIn](pageProps(map[string]*jsonschema.Schema{
 			"section": slugSchema("Only topics of this section (slug)."),
 			"status":  statusSchema("Only topics with this status."),
-			"type":    typeSchema("Only topics of this type: role (part of the role path) or personal."),
+			"type":    typeSchema("Only topics of this type: role (part of the role path) or personal (things to learn outside the role)."),
 		})),
 		Annotations: readOnly(),
 	}, h.listTopics)

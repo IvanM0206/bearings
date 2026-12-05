@@ -124,6 +124,7 @@ when the output is not a terminal.
 | `section mv <section> --up\|--down` | Move a section in the order. | `bearings section mv customers --up` |
 | `section rm <section> [--yes]` | Delete a section and its topics. Journal entries keep their text but lose the link. | `bearings section rm customers --yes` |
 | `section ls` | Same as `bearings ls`. | `bearings section ls` |
+| `notebook rm [--yes]` | Delete the whole notebook: configuration, sections, topics and journal. Only notebook files are deleted; anything else in the folder (such as `.git`) is kept. Refuses a folder that is not a notebook, a drive root and a notebook that holds your home folder. On a terminal, confirm by typing the folder name. Export first if you may want it back. | `bearings notebook rm --notebook ~/old-role` |
 
 ### Topics
 
@@ -234,8 +235,9 @@ Full guide, security model and troubleshooting: [docs/serve.md](../docs/serve.md
 
 ## Confirmation and scripts
 
-Commands that delete data (`section rm`, `topic rm`, `topic edit
---remove-resource`) and `import` ask for confirmation in a terminal. Without a
+Commands that delete data (`notebook rm`, `section rm`, `topic rm`, `topic edit
+--remove-resource`) and `import` ask for confirmation in a terminal
+(`notebook rm` asks you to type the notebook's folder name). Without a
 terminal they stop with exit code 2 unless `--yes` (`-y`) is given, so a
 script must say so on purpose.
 

@@ -435,3 +435,73 @@ func (f *fsys) renameDir(from, to string) error {
 func isChmodUnsupported(err error) bool {
 	return errors.Is(err, errors.ErrUnsupported)
 }
+
+// resolveExisting returns the absolute, symlink-free, cleaned form of an
+// existing path, or false if it cannot be resolved.
+func resolveExisting(dir string) (string, bool) {
+	if dir == "" {
+		return "", false
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", false
+	}
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", false
+	}
+	return filepath.Clean(resolved), true
+}
+
+// readRootDir lists the root directory itself.
+func (f *fsys) readRootDir() ([]fs.DirEntry, error) {
+	fi, err := os.Lstat(f.root)
+	if err != nil {
+		return nil, ioErr("", err)
+	}
+	if err := checkDirInfo("", fi); err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(f.root)
+	if err != nil {
+		return nil, ioErr("", err)
+	}
+	return entries, nil
+}
+
+// removeRegular removes rel if it is a regular file reached without going
+// through a symlink. A missing file is not an error.
+func (f *fsys) removeRegular(rel string) error {
+	fi, err := f.lstat(rel)
+	if err != nil {
+		if CodeOf(err) == CodeNotFound {
+			return nil
+		}
+		return err
+	}
+	if err := checkFileInfo(rel, fi); err != nil {
+		return err
+	}
+	p, err := f.abs(rel)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return ioErr(rel, err)
+	}
+	return nil
+}
+
+// removeRoot removes the root directory if it is a real, empty directory,
+// and reports whether it did.
+func (f *fsys) removeRoot() bool {
+	fi, err := os.Lstat(f.root)
+	if err != nil || checkDirInfo("", fi) != nil {
+		return false
+	}
+	if os.Remove(f.root) != nil { // fails, as wanted, if the directory is not empty
+		return false
+	}
+	syncDir(filepath.Dir(f.root))
+	return true
+}
